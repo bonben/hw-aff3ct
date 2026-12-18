@@ -214,3 +214,26 @@ chemin sur 8 ; 1000 trames en xsim contre le modèle, 0 écart. Placement-routag
 | SC (`s400_b1`, tenu à 500 MHz) | 22 388 | 33 459 | 138 | 203 cycles | 562 MHz | 160 Gb/s à 500 MHz | 5,5 dB |
 | L = 2, CRC 4 (`l2c4_400`) | 50 050 | 69 222 | 212 | 178 cycles | 350 MHz | 107 Gb/s | 4,95 dB |
 | L = 4, CRC 6 (`l4c6_400`) | 221 753 | 161 955 | 241 | 211 cycles | 335 MHz | 107 Gb/s | 4,65 dB |
+
+## SC de longueur 4096 sur VU13P
+
+Trois rendements, décodeur SC entièrement déroulé (un mot de code par cycle), LLR du canal sur 4 bits, internes sur 6,
+2 niveaux de LUT par étage, lignes à retard en mémoires bloc. Bits gelés : `data/frozen_N4096_K{1024,2048,3072}.txt`
+(approximation gaussienne à Eb/N0 = 1,5, 2,5 et 3,5 dB). 500 trames en xsim contre le modèle pour chacun, 0 écart.
+Placement-routage hors contexte, période demandée 3,0 ns, tenue par aucun des trois : la fréquence est estimée à
+partir de la marge.
+
+| Code | LUT | Bascules | BRAM (tuiles) | Latence | fmax estimée | Débit codé | Débit utile |
+|---|---|---|---|---|---|---|---|
+| (4096,1024) | 280 197 | 352 677 | 1 626 (60 %) | 1 047 cycles | 298 MHz | 1,22 Tb/s | 305 Gb/s |
+| (4096,2048) | 331 204 | 424 603 | 2 275,5 (85 %) | 1 410 cycles | 298 MHz | 1,22 Tb/s | 610 Gb/s |
+| (4096,3072) | 294 909 | 411 502 | 2 135 (79 %) | 1 222 cycles | 212 MHz | 0,87 Tb/s | 650 Gb/s |
+
+Les chemins critiques sont du routage, pas du calcul (plus de 93 % du délai) : pointeur de lecture des lignes à retard
+en mémoire bloc pour les deux premiers, distribution des LLR d'entrée vers ces mémoires pour le troisième. Les mémoires
+occupent 60 à 85 % du composant et sont donc éloignées les unes des autres ; un étage de registres de plus sur ces
+signaux devrait rendre la fréquence.
+
+Avec 20 483 ports, le décodeur seul dépasse ce que le placeur de Vivado accepte, même hors contexte. L'étape `reimplw`
+de `VIVADO/ooc.tcl` reprend le point de reprise de la synthèse et le place dans une enveloppe qui charge les LLR par
+quarts et sort le mot par moitiés ; les ressources rapportées restent celles du décodeur seul.

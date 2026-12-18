@@ -1,0 +1,18 @@
+RESULTAT period=3.0 wns=-0.360 fmax=297.6
+| CLB Registers              | 352569 |     0 |          0 |   3456000
+| CLB LUTs                   | 280197 |     0 |          0 |   1728000
+|   LUT as Logic             | 278549 |     0 |          0 |   1728000
+|   LUT as Memory            |   1648 |     0 |          0 |    791040
+|     LUT as Shift Register  |   1648 |     0 |            |          
+| CLB Registers              | 352677 |     0 |          0 |   3456000
+| F7 Muxes                   |   3582 |     0 |          0 |    864000
+| CLB Registers                              | 352677 |     0 |       
+| Block RAM Tile    | 1626 |     0 |          0 |      2688 | 60.49 |
+| CLB LUTs                   | 72724 |  99173 | 64678 | 43622 |  16.83
+|   LUT as Logic             | 72287 |  98728 | 64388 | 43146 |  16.73
+|   LUT as Memory            |   437 |    445 |   290 |   476 |   0.22
+|     LUT as Shift Register  |   437 |    445 |   290 |   476 |   0.22
+| CLB Registers              | 78124 | 149259 | 82499 | 42795 |   9.04
+| F7 Muxes                   |  1020 |   2562 |     0 |     0 |   0.47
+| Block RAM Tile             | 407.5 |  521.5 | 457.5 | 239.5 |  60.64
+MINOS, latence 1047
