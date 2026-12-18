@@ -1,0 +1,18 @@
+% Tension du coeur mesurée par le capteur interne pendant le test à pleine cadence, selon le débit codé
+\begin{tikzpicture}
+\begin{axis}[width=0.92\linewidth, height=7cm, xlabel={débit codé (Gb/s)}, ylabel={tension du coeur en test (V)},
+  xmin=30, xmax=160, ymin=0.875, ymax=1.0, grid=major, grid style={black, very thin, dotted},
+  legend pos=south west, legend cell align=left, legend style={font=\small},
+  y tick label style={/pgf/number format/.cd, fixed, fixed zerofill, precision=2}]
+\addplot[Paired_1, thick, mark=*] table[comment chars={\#}] {tension_n512_q4.dat};
+\addlegendentry{$N=512$, 4 bits internes}
+\addplot[Paired_3, thick, mark=square*] table[comment chars={\#}] {tension_n512_q3.dat};
+\addlegendentry{$N=512$, 3 bits internes}
+\addplot[Paired_5, thick, mark=triangle*] table[comment chars={\#}] {tension_n1024.dat};
+\addlegendentry{$N=1024$, 4 bits internes}
+\addplot[Paired_7, only marks, mark=diamond*, mark size=3pt] table[comment chars={\#}] {tension_n256.dat};
+\addlegendentry{$N=256$, 4 bits internes}
+\addplot[black, dashed, thick, domain=30:160, samples=2] {0.95};
+\node[anchor=north west, font=\small] at (axis cs:32,0.949) {minimum garanti \SI{0.95}{V}};
+\end{axis}
+\end{tikzpicture}

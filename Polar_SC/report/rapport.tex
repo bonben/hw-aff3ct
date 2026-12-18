@@ -1,0 +1,291 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+% pas de babel-french sur berthier : intitulés français posés à la main
+\renewcommand{\figurename}{Figure}\renewcommand{\tablename}{Tableau}
+\frenchspacing
+\usepackage{lmodern}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{siunitx}
+\sisetup{locale=FR, group-minimum-digits=4}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\usepackage[hidelinks]{hyperref}
+\input{colors}
+
+\title{Décodeurs polaires SC et SC à liste déroulés sur Nexys A7 et bancs AFF3CT}
+\author{}
+\date{17 décembre 2026}
+
+\begin{document}
+\maketitle
+
+\section{Résumé}
+
+Deux décodeurs polaires entièrement déroulés et pipelinés (une trame par cycle d'horloge) ont été engendrés en Chisel,
+vérifiés contre AFF3CT et mesurés sur une Nexys A7-100T. Le tableau~\ref{tab:resume} donne les deux circuits retenus.
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{lrr}
+\toprule
+ & SC & SC à liste, $L = 2$ \\
+\midrule
+Code & $(512, 256)$ & $(256, 136)$ dont CRC de 8 bits \\
+Canal, LLR internes & 3 bits, 4 bits & 3 bits, 5 bits \\
+Fréquence & \SI{200}{MHz} & \SI{112.5}{MHz} \\
+Débit codé & \SI{102.4}{Gb/s} & \SI{28.8}{Gb/s} \\
+Débit d'information & \SI{51.2}{Gb/s} & \SI{14.4}{Gb/s} \\
+LUT, bascules, mémoires bloc & \num{30786}, \num{28574}, 0 & \num{41905}, \num{42473}, 51 \\
+Latence (cycles) & 135 & 425 \\
+Tension du coeur en test & \SI{0.955}{V} & \SI{0.954}{V} \\
+Trames sans écart avec le modèle & \num{6.0e10} & \num{3.4e10} \\
+Écart au flottant, FER $10^{-3}$ & \SI{0.2}{dB} de perte sur le SC & \SI{0.5}{dB} de gain sur le SC \\
+\bottomrule
+\end{tabular}
+\caption{Circuits retenus, mesurés sur la carte.}
+\label{tab:resume}
+\end{table}
+
+Dans les deux cas, ce n'est ni la surface ni la fréquence qui borne le débit sur cette carte, c'est son alimentation.
+
+\subsection*{Décodeur SC}
+\begin{itemize}
+  \item \textbf{Banc.} Un banc AFF3CT et StreamPU compare, sur les mêmes trames bruitées, les décodeurs SC d'AFF3CT en
+        flottant, un modèle exact du matériel et la carte elle-même. Il produit aussi les vecteurs de test du RTL.
+  \item \textbf{Décodeur.} SC entièrement déroulé et pipeliné, engendré en Chisel : une trame par cycle d'horloge, débit
+        codé $N \cdot f_\text{clk}$. Quantification retenue : 3 bits pour le canal, 4 bits en interne, soit environ
+        \SI{0.2}{dB} de perte par rapport au flottant.
+  \item \textbf{Résultat sur la carte.} Code $(512, 256)$ à \SI{200}{MHz} :
+        \textbf{\SI{102.4}{Gb/s} codés}, soit \SI{51.2}{Gb/s} d'information, mesurés sur la Nexys A7-100T. Aucun
+        écart avec le modèle sur \num{6.0e10} trames bruitées (5 minutes, \num{3.1e13} bits). Temps fermés, tension
+        du coeur dans les spécifications.
+  \item \textbf{Limite rencontrée.} Ce n'est ni la surface ni la fréquence qui borne le débit sur cette carte, c'est
+        son alimentation : au-delà d'environ \SI{2}{A} sur le coeur, la tension vue par le FPGA passe sous le minimum
+        garanti de \SI{0.95}{V}. Le code $(1024, 512)$ tient dans le FPGA et ferme ses temps vers \SI{240}{MHz}
+        (\SI{250}{Gb/s}) hors contexte, mais il ne décode plus à \SI{150}{MHz} sur la carte, faute de courant.
+  \item \textbf{Au-delà des spécifications.} Le même décodeur $(512, 256)$ plus pipeliné décode encore sans écart à
+        \SI{300}{MHz}, soit \SI{153.6}{Gb/s}, mais avec \SI{0.92}{V} sur le coeur : résultat réel, non garanti.
+  \item \textbf{Vérification.} RTL identique au modèle en simulation, carte identique au modèle dans la boucle AFF3CT
+        (\num{53874} trames de \SIrange{1}{3.5}{dB}, 0 écart), et test embarqué à pleine cadence.
+\end{itemize}
+
+\subsection*{Décodeur SC à liste}
+\begin{itemize}
+  \item \textbf{Banc.} \texttt{polar\_scl\_bench} compare, sur les mêmes trames, le SC flottant d'AFF3CT, le SC à liste
+        aidé par CRC d'AFF3CT (en flottant, puis sur les LLR quantifiés), un modèle exact du matériel et la carte.
+  \item \textbf{Décodeur.} SC à liste entièrement déroulé et pipeliné, $L = 2$, code $(256, 136)$ dont 8 bits de CRC
+        (128 bits d'information), une trame par cycle. Canal sur 3 bits, LLR internes sur 5 bits, métriques de chemin
+        sur 6 bits.
+  \item \textbf{Résultat sur la carte.} \SI{112.5}{MHz}, soit \textbf{\SI{28.8}{Gb/s} codés} et \SI{14.4}{Gb/s}
+        d'information. Aucun écart avec le modèle sur \num{3.4e10} trames bruitées (5 minutes). Temps fermés
+        (marge \SI{0.74}{ns}), tension du coeur à \SI{0.954}{V} en test, \SI{65}{\celsius}.
+  \item \textbf{Gain de décodage.} Environ \SI{0.5}{dB} sur le SC flottant à un taux d'erreur trame de $10^{-3}$
+        (\SI{3.67}{dB} contre \SI{4.2}{dB}), à \SI{0.2}{dB} du SC à liste flottant d'AFF3CT.
+  \item \textbf{Limite.} Comme pour le SC, c'est l'alimentation de la carte qui borne le débit : le circuit ferme
+        ses temps à \SI{150}{MHz} (\SI{38.4}{Gb/s}) et y décode sans écart, mais avec \SI{0.94}{V} sur le coeur.
+        Par bit décodé, la liste de 2 coûte environ trois fois le courant du SC.
+  \item \textbf{Ce qui ne tient pas.} $L = 4$ déroulé demande environ trois fois les LUT du FPGA (estimation du
+        générateur, non synthétisé).
+\end{itemize}
+
+\part{Décodeur SC}
+
+\input{corps_architecture}
+
+\section{Vérification}
+
+\begin{table}[ht]
+\centering\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llr}
+\toprule
+Étape & Contenu & Écarts \\
+\midrule
+Modèle contre AFF3CT & courbes des figures~\ref{fig:quant} et~\ref{fig:fer512} & sans objet \\
+RTL contre modèle (xsim) & $N = 256$, 512, 1024 ; budgets 1 à 4 ; trois formes de $g$ & 0 \\
+ & mémoires bloc ou non ; \num{1000} à \num{1500} trames par cas & \\
+Carte complète (xsim) & dialogue UART, test à pleine cadence, $N = 256$ et 1024 & 0 \\
+Carte dans la boucle & $(512, 256)$, 4 bits internes, \num{40704} trames, \SIrange{1}{3.5}{dB} & 0 \\
+Carte dans la boucle & $(512, 256)$, 3 bits internes, \num{13170} trames, \SIrange{1.5}{3.5}{dB} & 0 \\
+Pleine cadence, \SI{200}{MHz} & $(512, 256)$, \num{6.03e10} trames en 5 minutes & 0 \\
+\bottomrule
+\end{tabular}
+\caption{Vérifications faites. Un écart est une trame dont le mot décodé diffère de celui du modèle.}
+\end{table}
+
+\begin{figure}[ht]
+  \centering
+  \input{fig_fer_512}
+  \caption{Code $(512, 256)$ : simulation (traits) et carte dans la boucle (symboles). Les points de la carte sont
+  mesurés par le port série, sur moins de trames que la simulation ; ils coïncident avec le modèle trame à trame.}
+  \label{fig:fer512}
+\end{figure}
+
+Le test à pleine cadence rejoue 64 trames tirées à \SI{2}{dB}, là où le décodeur se trompe sur une trame sur six
+environ : les entrées sont donc réellement bruitées, et le circuit est comparé au modèle, pas au mot émis. Ce test ne
+couvre que 64 trames distinctes ; la diversité des trames vient du banc par le port série.
+
+\section{Surface et fréquence}
+
+Les synthèses sont faites avec Vivado 2024.1 pour le xc7a100tcsg324-1 (\num{63400} LUT, \num{126800} bascules,
+135 mémoires bloc). Le tableau~\ref{tab:ooc} donne le décodeur seul, placé et routé hors contexte.
+
+\begin{table}[ht]
+\centering\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcrrrrrr}
+\toprule
+Code, bits int. & Budget, $g$ & Latence & LUT & Bascules & Mém. bloc & $f_\text{max}$ & Débit \\
+ & & (cycles) & & & & (MHz) & (Gb/s) \\
+\midrule
+$(1024, 512)$, 4 & 2, première version & 307 & \num{50300} & \num{51887} & 105,5 & 244 & 250 \\
+$(1024, 512)$, 4 & 2, précalcul tardif  & 208 & \num{50734} & \num{79370} & 123   & 238 & 244 \\
+$(1024, 512)$, 4 & 2, direct            & 246 & \num{50735} & \num{54668} & 104,5 & 227 & 232 \\
+$(1024, 512)$, 3 & 1, direct            & 472 & \num{40022} & \num{58452} & 116   & 294 & 301 \\
+$(512, 256)$, 4  & 1, précalcul         & 227 & \num{34347} & \num{31303} & 28,5  & 298 & 152 \\
+$(512, 256)$, 4  & 2, précalcul         & 118 & \num{32078} & \num{21468} & 0     & 234 & 120 \\
+\bottomrule
+\end{tabular}
+\caption{Décodeur seul, hors contexte. Le budget est le nombre de niveaux de LUT admis entre deux registres.}
+\label{tab:ooc}
+\end{table}
+
+Deux constats :
+\begin{itemize}
+  \item le code $(1024, 512)$ tient dans le FPGA, à 80\,\% de ses LUT et 90\,\% de ses mémoires bloc. Le
+        $(2048, 1024)$ ne tient pas : les lignes à retard demandent trop de registres à décalage ;
+  \item les chemins critiques n'ont qu'un ou deux niveaux de LUT, et 75 à 80\,\% de leur durée est du routage. La
+        fréquence est fixée par le remplissage du circuit plus que par la logique. Réduire la surface de $g$ a donc
+        plus d'effet que raccourcir sa logique.
+\end{itemize}
+
+\section{Mesures sur la carte}
+
+\subsection{Alimentation}
+
+Le premier circuit complet $(1024, 512)$, à \SI{150}{MHz}, passait la simulation et le décodage par le port série, mais
+toutes les trames du test à pleine cadence sortaient fausses. La cause est électrique. Le capteur interne du FPGA
+(XADC, lu par JTAG) donne \SI{0.960}{V} sur le coeur au repos et \SI{0.883}{V} pendant le test, pour un minimum garanti
+de \SI{0.95}{V} ; la température passe de 51 à \SI{69}{\celsius} en deux secondes. Vivado estime \SI{4.5}{A} pour ce
+circuit, alors que le régulateur du coeur de la Nexys A7 est donné pour \SI{3}{A} au plus et que la carte est
+alimentée par USB.
+
+Un décodeur déroulé commute presque toute sa logique à chaque cycle : son courant est proportionnel au débit. La
+figure~\ref{fig:tension} le montre : la tension baisse linéairement avec le débit, d'environ \SI{0.45}{mV} par Gb/s
+pour $N = 512$ et de \SI{0.7}{mV} par Gb/s pour $N = 1024$. L'énergie par bit croît avec $N$, parce que la mémoire
+de retard par bit croît avec la latence. À puissance donnée, le code le plus court qui atteint la fréquence voulue
+donne donc le meilleur débit, et c'est $(512, 256)$ sur cette carte.
+
+\begin{figure}[ht]
+  \centering
+  \input{fig_tension}
+  \caption{Tension du coeur du FPGA pendant le test à pleine cadence. Tous les points décodent sans écart, sauf le
+  dernier de $N = 1024$ (\SI{150}{MHz}, \SI{0.883}{V}), où toutes les trames sont fausses.}
+  \label{fig:tension}
+\end{figure}
+
+\subsection{Résultats}
+
+\begin{table}[ht]
+\centering\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcrrrrcc}
+\toprule
+Code, bits int. & Budget & $f$ & Débit & LUT & Marge & Tension & Écarts \\
+ & & (MHz) & (Gb/s) & & (ns) & (V) & \\
+\midrule
+$(512, 256)$, 4  & 3 & 180 & 92,2  & \num{26276} & $+0{,}055$ & 0,963 & 0 \\
+\textbf{$(512, 256)$, 4} & \textbf{2} & \textbf{200} & \textbf{102,4} & \textbf{\num{30786}} & $\mathbf{+0{,}150}$ & \textbf{0,954} & \textbf{0} \\
+$(512, 256)$, 4  & 2 & 210 & 107,5 & \num{30808} & $+0{,}039$ & 0,951 & 0 \\
+$(512, 256)$, 3  & 2 & 235 & 120,3 & \num{24045} & $-0{,}005$ & 0,959 & 0 \\
+\midrule
+$(512, 256)$, 4  & 1 & 250 & 128,0 & \num{31016} & $+0{,}277$ & 0,932 & 0 \\
+$(512, 256)$, 4  & 1 & 280 & 143,4 & \num{31452} & $-0{,}012$ & 0,923 & 0 \\
+$(512, 256)$, 4  & 1 & 300 & 153,6 & \num{32183} & $-0{,}178$ & 0,918 & 0 \\
+$(512, 256)$, 3  & 1 & 300 & 153,6 & \num{23011} & $-0{,}127$ & 0,935 & 0 \\
+$(1024, 512)$, 4 & 4 & 100 & 102,4 & \num{45676} & $+0{,}626$ & 0,932 & 0 \\
+$(1024, 512)$, 4 & 3 & 150 & 153,6 & \num{56778} & $+0{,}116$ & 0,883 & toutes \\
+\bottomrule
+\end{tabular}
+\caption{Circuits complets mesurés sur la Nexys A7-100T (horloge, UART, test embarqué compris). Tension du coeur
+pendant le test ; au-dessus du filet, elle reste dans les spécifications. Chaque essai porte sur 2 à \num{9e8} trames,
+sauf la ligne en gras : \num{6.03e10} trames.}
+\label{tab:carte}
+\end{table}
+
+Le circuit retenu est la ligne en gras du tableau~\ref{tab:carte} : $(512, 256)$, 3 bits de canal, 4 bits internes,
+budget de 2 niveaux, sans mémoire bloc, \SI{200}{MHz}. Latence : 135 cycles, soit \SI{675}{ns}. Sur 5 minutes de test
+continu, la cadence mesurée est de \num{199.9e6} trames par seconde, la température se stabilise à
+\SI{66}{\celsius} et la tension à \SI{0.954}{V}. Il occupe 49\,\% des LUT et 23\,\% des bascules.
+
+La variante à 3 bits internes gagne 17\,\% de débit dans les mêmes limites de tension (\SI{120.3}{Gb/s}), au prix de
+\SI{0.4}{dB} de plus ; son temps est fermé à \SI{5}{ps} près.
+
+\section{Limites}
+
+\begin{itemize}
+  \item Les débits sont ceux du décodeur. La carte n'a aucune interface capable d'amener \SI{100}{Gb/s} : les trames
+        du test à pleine cadence viennent d'une mémoire embarquée, et le port série ne sert qu'à la vérification
+        fonctionnelle.
+  \item La tension est celle du capteur interne, donné à 1\,\% près. À \SI{210}{MHz} le minimum relevé sur une minute
+        est de \SI{0.9485}{V} : la limite est là, et \SI{200}{MHz} garde une marge de quelques millivolts seulement.
+  \item Les lignes du bas du tableau~\ref{tab:carte} fonctionnent sur cette carte, à température ambiante, sous la
+        tension minimale garantie : rien n'assure qu'elles fonctionnent sur une autre carte ou à chaud.
+  \item Une alimentation externe par la prise jack n'a pas été essayée. La chute mesurée semble venir du rail du
+        coeur lui-même ; il n'est pas acquis qu'elle change le résultat.
+  \item Le code $(1024, 512)$ n'a été validé sur la carte qu'à \SI{100}{MHz}. Ses \SI{240}{MHz} sont un résultat de
+        placement-routage hors contexte, pas une mesure.
+  \item Les fréquences viennent d'un seul passage de Vivado avec les réglages par défaut ; aucune exploration des
+        stratégies de placement n'a été faite.
+\end{itemize}
+
+\section{Suites possibles}
+
+\begin{itemize}
+  \item Réduire l'énergie par bit, puisque c'est elle qui borne le débit : moins de registres dans les lignes à
+        retard, logique moins sujette aux transitions parasites.
+  \item Porter le décodeur sur une carte dont l'alimentation suit : le $(1024, 512)$ à \SI{250}{Gb/s} est à portée du
+        même FPGA.
+  \item Brancher le décodeur dans le banc StreamPU de \texttt{hw-aff3ct}, comme le Viterbi.
+\end{itemize}
+
+\input{corps_scl}
+
+\part{Reproduire}
+
+Tout est dans \texttt{\textasciitilde/Projects/hw-aff3ct/Polar\_SC}, branche locale \texttt{polar-sc} (rien n'est
+poussé). Le \texttt{README.md} donne le détail.
+
+{\small
+\begin{verbatim}
+# banc seul, puis avec la carte
+B=bench/build/polar_sc_bench
+$B --N 512 --K 256 --qc 3 --qi 4 --scale 2.5 --ebn0 1:0.25:4.5
+$B --N 512 --K 256 --qc 3 --qi 4 --scale 2.5 --ebn0 1:0.5:3.5 \
+   --fpga /dev/ttyUSB1 --baud 1000000 --threads 1
+
+# circuit retenu : génération, bitstream, chargement, mesure
+FFMAX=4 GMODE=2 scripts/impl.sh p512_b2_g2_200 512 256 3 4 2 0 8 1 4
+scripts/mesure.sh p512_b2_g2_200 10
+
+# décodeur à liste : banc, puis circuit retenu
+bench/build/polar_scl_bench --N 256 --K 136 --L 2 --qi 5 --qp 6 --ebn0 1:0.25:4.5
+export FFMAX=4 GMODE=2 BENCH=polar_scl_bench BARGS="--L 2 --qp 6"
+export GARGS="--list 2 --qp 6 --crc $PWD/data/crc8_N256_K136.txt"
+scripts/impl.sh s256_b4_112 256 136 3 5 4 100 9 1 8 Default 2.5
+scripts/mesure.sh s256_b4_112 10
+\end{verbatim}}
+
+\begin{itemize}
+  \item Bitstream retenu du SC : \texttt{bitstreams/p512\_q4\_b2\_200MHz.bit}
+  \item Bitstream retenu du SC à liste, chargé sur la carte en fin de session :\\
+        \texttt{bitstreams/scl2\_256\_q5\_b4\_112MHz.bit}
+  \item Banc du décodeur à liste : \texttt{bench/src/main\_scl.cpp}
+  \item Modèle exact du décodeur à liste : \texttt{bench/src/Decoder\_polar\_SCL\_hw.hpp}
+  \item Générateur du décodeur à liste :\\ \texttt{CHISEL/src/main/scala/SCLDecoder.scala}
+\end{itemize}
+
+{\sloppy Les relevés bruts sont dans \texttt{results/} (\texttt{carte.txt}, \texttt{carte\_endurance.txt},
+\texttt{impl\_*.txt}, \texttt{ooc\_*.txt}, \texttt{fer\_*.dat}, \texttt{hil\_*.dat}).\par}
+
+\end{document}

@@ -1,0 +1,2 @@
+fclk0=99.999 MHz verrou=1 N=2048 L=1 k=0 qc=4 qi=6 intervalle=1 latence=544 f_prevue=300.000 MHz
+RESULTAT trames=6155889696 ecarts=1860922401 collant=1 duree=20.019 s trames_par_s=3.0000e+08 f_mesuree=300.00 MHz debit_code=614.398 Gb/s

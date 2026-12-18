@@ -1,0 +1,2 @@
+grep: util_synth.rpt: Aucun fichier ou dossier de ce nom
+MINOS, latence 552

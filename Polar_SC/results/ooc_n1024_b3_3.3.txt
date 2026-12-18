@@ -1,0 +1,9 @@
+#     puts "RESULTAT period=$period wns=$wns fmax=[format %.1f [expr {1000.0 / ($period - $wns)}]]"
+| Slice LUTs*                | 56028 |     0 |          0 |     63400 
+|   LUT as Logic             | 39238 |     0 |          0 |     63400 
+|   LUT as Memory            | 16790 |     0 |          0 |     19000 
+|     LUT as Shift Register  | 16790 |     0 |            |           
+| Slice Registers            | 43639 |     0 |          0 |    126800 
+| F7 Muxes                   |   553 |     0 |          0 |     31700 
+| Block RAM Tile    | 103.5 |     0 |          0 |       135 | 76.67 |
+durée 302 s, latence 219

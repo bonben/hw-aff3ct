@@ -1,0 +1,72 @@
+== p512_b1_g0_250  f=250.000 MHz  latence=225  17:29
+  repos : T=41.1711 C (max 41.5345)  Vccint=0.977783 V (max 1.00854, min 0.976318)
+  test  : T=53.579 C (max 53.9078)  Vccint=0.927979 V (max 1.00854, min 0.925781)
+  {'frames': 559247354, 'errs': 0, 'latency': 225, 'n': 512, 'qc': 3, 'qi': 4, 'running': True, 'sticky': False}
+== p512_b1_g2_250  f=250.000 MHz  latence=263  17:29
+  repos : T=43.3839 C (max 50.8625)  Vccint=0.97998 V (max 1.00781, min 0.978516)
+  test  : T=54.275 C (max 54.7152)  Vccint=0.932373 V (max 1.00781, min 0.931641)
+  {'frames': 560234156, 'errs': 0, 'latency': 263, 'n': 512, 'qc': 3, 'qi': 4, 'running': True, 'sticky': False}
+== p512_b2_g2_200  f=200.000 MHz  latence=135  17:34
+  repos : T=37.1915 C (max 37.4049)  Vccint=0.995361 V (max 1.00781, min 0.993896)
+  test  : T=47.6288 C (max 47.8788)  Vccint=0.955811 V (max 1.00781, min 0.954346)
+  {'frames': 447396305, 'errs': 0, 'latency': 135, 'n': 512, 'qc': 3, 'qi': 4, 'running': True, 'sticky': False}
+== p512_b2_g0_200  f=200.000 MHz  latence=116  17:34
+  repos : T=38.2489 C (max 44.7181)  Vccint=0.995361 V (max 1.00781, min 0.993896)
+  test  : T=50.1646 C (max 50.4318)  Vccint=0.949951 V (max 1.00781, min 0.947754)
+  {'frames': 447795860, 'errs': 0, 'latency': 116, 'n': 512, 'qc': 3, 'qi': 4, 'running': True, 'sticky': False}
+== p1024_b4_g2_100  f=100.000 MHz  latence=123  17:39
+  repos : T=39.6331 C (max 39.9119)  Vccint=0.981445 V (max 1.00781, min 0.978516)
+  test  : T=52.0218 C (max 52.3774)  Vccint=0.932373 V (max 1.00781, min 0.928711)
+  {'frames': 224197963, 'errs': 0, 'latency': 123, 'n': 1024, 'qc': 3, 'qi': 4, 'running': True, 'sticky': False}
+== f512_q4_b2_210  f=210.000 MHz  latence=135  17:49
+  repos : T=39.289 C (max 40.0887)  Vccint=0.994629 V (max 1.00781, min 0.993164)
+  test  : T=50.3723 C (max 50.6472)  Vccint=0.952148 V (max 1.00781, min 0.950684)
+  {'frames': 469345919, 'errs': 0, 'latency': 135, 'n': 512, 'qc': 3, 'qi': 4, 'running': True, 'sticky': False}
+== f512_q4_b3_180  f=180.000 MHz  latence=91  17:49
+  repos : T=38.8872 C (max 47.302)  Vccint=0.999023 V (max 1.00781, min 0.997559)
+  test  : T=48.8746 C (max 49.04)  Vccint=0.963135 V (max 1.00781, min 0.962402)
+  {'frames': 402658540, 'errs': 0, 'latency': 91, 'n': 512, 'qc': 3, 'qi': 4, 'running': True, 'sticky': False}
+== f512_q3_b2_250  f=250.000 MHz  latence=135  17:49
+  repos : T=39.8023 C (max 45.3795)  Vccint=0.994629 V (max 1.00854, min 0.992432)
+  test  : T=48.8861 C (max 49.1476)  Vccint=0.957275 V (max 1.00854, min 0.955811)
+  {'frames': 558744534, 'errs': 0, 'latency': 135, 'n': 512, 'qc': 3, 'qi': 3, 'running': True, 'sticky': False}
+== f512_q3_b1_300  f=300.000 MHz  latence=263  17:49
+  repos : T=44.0876 C (max 46.3715)  Vccint=0.977783 V (max 1.00781, min 0.977051)
+  test  : T=55.6668 C (max 55.9764)  Vccint=0.935303 V (max 1.00781, min 0.93457)
+  {'frames': 671693918, 'errs': 0, 'latency': 263, 'n': 512, 'qc': 3, 'qi': 3, 'running': True, 'sticky': False}
+== f512_q4_b1_300  f=300.000 MHz  latence=263  17:49
+  repos : T=45.6698 C (max 52.4236)  Vccint=0.973389 V (max 1.00781, min 0.973389)
+  test  : T=58.5968 C (max 58.8832)  Vccint=0.917725 V (max 1.00781, min 0.91626)
+  {'frames': 671404424, 'errs': 0, 'latency': 263, 'n': 512, 'qc': 3, 'qi': 4, 'running': True, 'sticky': False}
+== f512_q4_b2_210  f=210.000 MHz  latence=135  17:51
+  repos : T=38.8987 C (max 39.1813)  Vccint=0.993896 V (max 1.00854, min 0.993164)
+  test  : T=63.3242 C (max 63.7587)  Vccint=0.951416 V (max 1.00854, min 0.948486)
+  {'frames': 12649951162, 'errs': 0, 'latency': 135, 'n': 512, 'qc': 3, 'qi': 4, 'running': True, 'sticky': False}
+== f512_q3_b2_235  f=235.000 MHz  latence=135  18:01
+  repos : T=38.8852 C (max 39.189)  Vccint=0.995361 V (max 1.00854, min 0.993896)
+  test  : T=49.3283 C (max 49.6552)  Vccint=0.959473 V (max 1.00854, min 0.958008)
+  {'frames': 760919334, 'errs': 0, 'latency': 135, 'n': 512, 'qc': 3, 'qi': 3, 'running': True, 'sticky': False}
+== f512_q4_b1_280  f=280.000 MHz  latence=263  18:01
+  repos : T=45.4006 C (max 48.8861)  Vccint=0.977051 V (max 1.00781, min 0.974854)
+  test  : T=59.7695 C (max 60.0136)  Vccint=0.922852 V (max 1.00781, min 0.921387)
+  {'frames': 906353852, 'errs': 0, 'latency': 263, 'n': 512, 'qc': 3, 'qi': 4, 'running': True, 'sticky': False}
+== s256_b6_100  f=100.000 MHz  latence=284  18:55
+  repos : T=39.0525 C (max 40.2964)  Vccint=0.993164 V (max 1.00854, min 0.990967)
+  test  : T=47.3251 C (max 47.7788)  Vccint=0.958008 V (max 1.00854, min 0.955811)
+  {'frames': 223697966, 'errs': 0, 'latency': 284, 'n': 256, 'qc': 3, 'qi': 5, 'running': True, 'sticky': False}
+== s256_b4_125  f=125.000 MHz  latence=425  18:55
+  repos : T=41.423 C (max 45.3564)  Vccint=0.987305 V (max 1.00854, min 0.98584)
+  test  : T=51.3374 C (max 51.9468)  Vccint=0.949951 V (max 1.00854, min 0.948486)
+  {'frames': 279497755, 'errs': 0, 'latency': 425, 'n': 256, 'qc': 3, 'qi': 5, 'running': True, 'sticky': False}
+== s256_b4_150  f=150.000 MHz  latence=425  18:55
+  repos : T=41.819 C (max 48.6554)  Vccint=0.984375 V (max 1.00854, min 0.982178)
+  test  : T=53.0772 C (max 53.3541)  Vccint=0.939697 V (max 1.00854, min 0.936768)
+  {'frames': 335395479, 'errs': 0, 'latency': 425, 'n': 256, 'qc': 3, 'qi': 5, 'running': True, 'sticky': False}
+== s128_b3_170  f=170.000 MHz  latence=309  18:55
+  repos : T=41.7229 C (max 49.9704)  Vccint=0.992432 V (max 1.00854, min 0.991699)
+  test  : T=47.9134 C (max 49.9704)  Vccint=0.971191 V (max 1.00854, min 0.970459)
+  {'frames': 379943316, 'errs': 0, 'latency': 309, 'n': 128, 'qc': 3, 'qi': 5, 'running': True, 'sticky': False}
+== s256_b5_nb_125  f=125.000 MHz  latence=331  19:08
+  repos : T=38.4911 C (max 40.2272)  Vccint=0.997559 V (max 1.00854, min 0.996094)
+  test  : T=48.1479 C (max 48.6247)  Vccint=0.952881 V (max 1.00854, min 0.949951)
+  {'frames': 279497180, 'errs': 0, 'latency': 331, 'n': 256, 'qc': 3, 'qi': 5, 'running': True, 'sticky': False}

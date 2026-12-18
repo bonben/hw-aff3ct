@@ -1,0 +1,2 @@
+grep: util_synth.rpt: Aucun fichier ou dossier de ce nom
+durée 409 s, latence 172

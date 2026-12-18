@@ -1,0 +1,5 @@
+# N=512 K=256 design_ebn0=2.5 qc=3 qi=3 scale=1.5 offset=0.5
+# ebn0 frames ber_sc_float fer_sc_float ber_fastssc_float fer_fastssc_float ber_sc_quant fer_sc_quant ber_hw_model fer_hw_model ber_fpga fer_fpga fpga_ne_model seconds
+1.50 175 2.871e-02 2.971e-01 2.871e-02 2.971e-01 5.103e-02 4.800e-01 5.763e-02 5.714e-01 5.763e-02 5.714e-01 0 1.1
+2.50 995 1.547e-03 2.513e-02 1.547e-03 2.513e-02 5.685e-03 8.141e-02 8.197e-03 1.005e-01 8.197e-03 1.005e-01 0 6.0
+3.50 12000 4.785e-05 1.083e-03 4.785e-05 1.083e-03 2.152e-04 4.000e-03 3.714e-04 6.250e-03 3.714e-04 6.250e-03 0 72.0

@@ -1,0 +1,21 @@
+== endurance p512_b2_g2_200 à 200 MHz, 17:51
+  repos : T=42.9533 C (max 43.2801)  Vccint=0.994629 V (max 1.00854, min 0.993896)
+  t=30 s : T=61.2633 C (max 61.6286)  Vccint=0.955078 V (max 1.00854, min 0.952881)
+  t=60 s : T=62.7494 C (max 63.1127)  Vccint=0.955078 V (max 1.00854, min 0.952881)
+  t=90 s : T=63.4338 C (max 63.8587)  Vccint=0.954346 V (max 1.00854, min 0.952881)
+  t=121 s : T=63.9586 C (max 64.3893)  Vccint=0.953613 V (max 1.00854, min 0.952148)
+  t=151 s : T=64.3393 C (max 64.7584)  Vccint=0.954346 V (max 1.00854, min 0.952148)
+  t=181 s : T=64.8891 C (max 65.2736)  Vccint=0.954346 V (max 1.00854, min 0.952148)
+  t=211 s : T=65.116 C (max 65.5966)  Vccint=0.954346 V (max 1.00854, min 0.952148)
+  t=241 s : T=65.4371 C (max 65.8043)  Vccint=0.954346 V (max 1.00854, min 0.952148)
+  t=271 s : T=65.6658 C (max 66.058)  Vccint=0.954346 V (max 1.00854, min 0.952148)
+  t=301 s : T=65.8619 C (max 66.3041)  Vccint=0.954346 V (max 1.00854, min 0.952148)
+  {'frames': 60286826343, 'errs': 0, 'latency': 135, 'n': 512, 'qc': 3, 'qi': 4, 'running': True, 'sticky': False}
+== endurance s256_b4_112 à 112,5 MHz, 19:14
+  repos : T=40.1118 C (max 40.4348)  Vccint=0.989502 V (max 1.00781, min 0.988037)
+  t=60 s : T=60.9095 C (max 61.5747)  Vccint=0.953613 V (max 1.00781, min 0.951416)
+  t=121 s : T=62.9263 C (max 63.4588)  Vccint=0.953613 V (max 1.00781, min 0.951416)
+  t=181 s : T=63.9183 C (max 64.4816)  Vccint=0.955811 V (max 1.00781, min 0.950684)
+  t=241 s : T=64.5623 C (max 65.0891)  Vccint=0.955078 V (max 1.00781, min 0.950684)
+  t=301 s : T=65.0872 C (max 65.6658)  Vccint=0.953613 V (max 1.00781, min 0.950684)
+  {'frames': 33836191029, 'errs': 0, 'latency': 425, 'n': 256, 'qc': 3, 'qi': 5, 'running': True, 'sticky': False}

@@ -1,0 +1,10 @@
+      1 RESULTAT wns=0.333 whs=0.010
+| CLB LUTs                   | 39530 |     0 |          0 |    522720 
+|   LUT as Logic             | 29944 |     0 |          0 |    522720 
+|   LUT as Memory            |  9586 |     0 |          0 |    161280 
+| CLB Registers              | 38427 |     0 |          0 |   1045440 
+| CLB Registers                              | 38427 |     0 |        
+| Block RAM Tile |    0 |     0 |          0 |       984 |  0.00 |
+| Total On-Chip Power (W)  | 6.408        |
+| Design Power Budget (W)  | Unspecified* |
+f=300.000 MHz, intervalle 1, latence 134, durée 1011 s

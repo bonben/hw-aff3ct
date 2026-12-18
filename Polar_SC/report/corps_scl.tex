@@ -1,0 +1,129 @@
+\part{Décodeur SC à liste}
+
+\section{Banc de test du décodeur à liste}
+
+Le banc \texttt{polar\_scl\_bench} reprend celui du SC. Chaîne : source de 128 bits, CRC \texttt{8-DVB-S2} d'AFF3CT, codeur polaire systématique $(256, 136)$, BPSK, canal
+gaussien, puis quatre décodeurs en parallèle et la carte en option (\texttt{--fpga}). Les bits gelés sont ceux de
+l'approximation gaussienne à \SI{2.5}{dB}. Le rapport $E_b/N_0$ compte les 128 bits d'information. Le SC de référence
+décode le même code $(256, 136)$ sans exploiter le CRC.
+
+Le modèle exact (\texttt{Decoder\_polar\_SCL\_hw.hpp}, 170 lignes) sert de spécification au RTL. Le banc écrit aussi
+les bits gelés, la matrice de contrôle du CRC (\texttt{--dump-crc}) lue par le générateur, et les vecteurs de test.
+
+\section{Algorithme}
+
+\begin{itemize}
+  \item LLR en signe et module, mêmes fonctions $f$ et $g$ que le décodeur SC.
+  \item Métrique de chemin entière et saturée. Un noeud de taux 0 ajoute la somme des modules des LLR négatifs.
+  \item Bit d'information : $2L$ candidats, tri par (métrique, indice), les $L$ meilleurs sont gardés dans l'ordre, puis
+        la plus petite métrique est retranchée de toutes. Cette normalisation permet 6 bits de métrique sans perte
+        mesurable par rapport à 12 bits ; sans elle, 8 bits ne suffisaient pas.
+  \item Sélection finale : premier chemin, dans l'ordre du dernier tri, dont le CRC est juste ; sinon le meilleur.
+  \item Pas de noeuds spécialisés autres que le taux 0 : chaque bit d'information est une étape de tri.
+\end{itemize}
+
+\paragraph{Quantification.} Avec 4 bits internes, suffisants pour le SC, le gain de la liste disparaît (courbe claire
+de la figure~\ref{fig:scl_fer}) ; pour $N = 512$ le modèle devient même bien pire que le SC. Il faut 5 bits ; 6 ou 8
+n'apportent rien. Passer le canal de 3 à 4 bits gagnerait encore \SI{0.15}{dB}, au prix d'un circuit plus gros :
+non retenu.
+
+\begin{figure}[ht]
+\centering
+\input{fig_scl_fer}
+\caption{Taux d'erreur trame, code $(256, 136)$ avec CRC de 8 bits. Les cercles sont la carte dans la boucle AFF3CT.}
+\label{fig:scl_fer}
+\end{figure}
+
+\section{Architecture du décodeur à liste}
+
+Le générateur (\texttt{SCLDecoder.scala}, classe \texttt{ListBuilder} qui étend celle du SC) déroule l'arbre de
+décodage comme pour le SC, avec trois différences.
+\begin{itemize}
+  \item \textbf{LLR par chemin.} Chaque noeud garde un jeu de LLR par chemin. Tant qu'aucun bit d'information n'a été
+        décodé, les chemins sont identiques et un seul jeu est calculé.
+  \item \textbf{Ancêtres.} Chaque tri rend, pour chaque chemin survivant, l'indice du chemin dont il descend. Ces tables
+        sont composées en remontant l'arbre ; à la sortie d'un fils gauche, un multiplexeur redonne à chaque chemin les
+        LLR et les sommes partielles de son ancêtre. Il n'y a donc ni copie de mémoire ni pointeurs dynamiques.
+  \item \textbf{CRC.} Les 8 syndromes de chaque chemin sont des arbres de ou exclusif sur le mot de code final.
+\end{itemize}
+L'insertion des registres reste automatique, selon un budget de niveaux logiques par étage. Les lignes à retard les
+plus longues vont en mémoire bloc ; sans elles le placement échoue (registres à décalage en surnombre) sauf à relâcher
+le budget à 5.
+
+\section{Vérification du décodeur à liste}
+
+\begin{table}[ht]
+\centering\small
+\begin{tabular}{llr}
+\toprule
+Étape & Contenu & Écarts \\
+\midrule
+RTL contre modèle (xsim) & $N=256$, $L=2$, budget 4, \num{1000} trames à \SI{2.5}{dB} & 0 \\
+Test embarqué à pleine cadence & six circuits, 64 trames bruitées en boucle & 0 \\
+Endurance, circuit retenu & \num{3.38e10} trames en 5 minutes & 0 \\
+Carte dans la boucle AFF3CT & \num{90867} trames de 1 à \SI{4}{dB} & 0 \\
+\bottomrule
+\end{tabular}
+\caption{Vérifications. La carte complète n'a pas été resimulée : elle est inchangée hormis le décodeur.}
+\end{table}
+
+Le test embarqué ne rejoue que 64 trames ; la carte dans la boucle couvre des trames variées mais au rythme de la
+liaison série. Seul le budget 4 a été simulé en RTL, les autres budgets ne sont vérifiés que sur la carte.
+
+\section{Surface, fréquence et mesures du décodeur à liste}
+
+\begin{table}[ht]
+\centering\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrrrr}
+\toprule
+Décodeur seul (hors contexte) & Latence & LUT & Bascules & Mém. bloc & $f_\text{max}$ (MHz) \\
+\midrule
+$N=256$, budget 6 & 286 & \num{37478} & \num{36675} & 51 & 111 \\
+$N=256$, budget 4 & 427 & \num{42552} & \num{39963} & 51 & 165 \\
+$N=256$, budget 3 & 591 & \num{43123} & \num{50951} & 56 & 162 \\
+$N=128$, budget 3 & 311 & \num{17889} & \num{23850} & 28,5 & 180 \\
+\bottomrule
+\end{tabular}
+\caption{Synthèse et placement-routage du décodeur seul (FPGA : \num{63400} LUT, 135 mémoires bloc).}
+\end{table}
+
+\begin{table}[ht]
+\centering\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrrrr}
+\toprule
+Carte complète & $f$ (MHz) & Débit codé & Marge (ns) & Coeur en test (V) & Écarts \\
+\midrule
+$N=256$, budget 6 & 100 & \SI{25.6}{Gb/s} & $+0{,}39$ & 0,958 & 0 \\
+$N=256$, budget 4 (retenu) & 112,5 & \SI{28.8}{Gb/s} & $+0{,}74$ & 0,954 & 0 \\
+$N=256$, budget 4 & 125 & \SI{32.0}{Gb/s} & $+0{,}50$ & 0,950 & 0 \\
+$N=256$, budget 4 & 150 & \SI{38.4}{Gb/s} & $+0{,}04$ & 0,940 & 0 \\
+$N=256$, budget 5, sans mém. bloc & 125 & \SI{32.0}{Gb/s} & $-0{,}30$ & 0,953 & 0 \\
+$N=128$, budget 3 & 170 & \SI{21.8}{Gb/s} & $+0{,}05$ & 0,971 & 0 \\
+\bottomrule
+\end{tabular}
+\caption{Mesures sur la Nexys A7-100T, test à pleine cadence de 2 secondes (tension lue par le capteur interne).}
+\end{table}
+
+\begin{figure}[ht]
+\centering
+\input{fig_scl_tension}
+\caption{Tension du coeur en test selon le débit : la liste de 2 atteint le minimum garanti vers \SI{32}{Gb/s}, le SC
+vers \SI{105}{Gb/s}.}
+\end{figure}
+
+À \SI{125}{MHz} la tension touche \SI{0.95}{V} (minimum relevé \SI{0.9485}{V}) : le circuit retenu est donc celui à
+\SI{112.5}{MHz}, qui garde une marge. La chute de tension est d'environ \SI{1.25}{mV} par Gb/s, contre 0,45 pour le SC
+$(512, 256)$. Le circuit retenu occupe \num{41905} LUT (66~\%), \num{42473} bascules et 51 mémoires bloc ; sa latence
+est de 425 cycles, soit \SI{3.8}{\micro s}.
+
+\section{Suites possibles pour le décodeur à liste}
+
+\begin{itemize}
+  \item Alimenter la carte par le jack plutôt que par l'USB, ou changer de carte : à \SI{150}{MHz} le circuit est déjà
+        fonctionnel.
+  \item Noeuds spécialisés à liste (taux 1, répétition, SPC) : moins de tris, donc moins de latence et de lignes à
+        retard, qui dominent la surface.
+  \item Réduire le courant : horloges coupées sur les étages inactifs, canal et LLR plus étroits sur les branches gelées.
+  \item $L = 4$ ou $N = 512$ ne tiennent pas déroulés sur ce FPGA ; il faudrait une architecture partiellement repliée.
+\end{itemize}
+

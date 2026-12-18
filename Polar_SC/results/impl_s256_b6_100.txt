@@ -1,0 +1,10 @@
+      1 RESULTAT wns=0.388 whs=0.021
+| Slice LUTs                 | 38550 |     0 |          0 |     63400 
+|   LUT as Logic             | 34577 |     0 |          0 |     63400 
+|   LUT as Memory            |  3973 |     0 |          0 |     19000 
+| Slice Registers            | 39437 |     0 |          0 |    126800 
+| Slice Registers                            | 39437 |     0 |        
+| Block RAM Tile    |   51 |     0 |          0 |       135 | 37.78 |
+| Total On-Chip Power (W)  | 2.204        |
+| Design Power Budget (W)  | Unspecified* |
+f=100.000 MHz, latence 284, durée 360 s

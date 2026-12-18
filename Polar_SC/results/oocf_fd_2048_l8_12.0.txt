@@ -1,0 +1,9 @@
+RESULTAT period=12.0 wns=-2.335 fmax=69.8
+| Slice LUTs              | 34472 |     0 |        800 |    133800 | 2
+|   LUT as Logic          | 34472 |     0 |        800 |    133800 | 2
+|   LUT as Memory         |     0 |     0 |          0 |     46200 |  
+| Slice Registers         | 17237 |     0 |       1600 |    267600 |  
+| F7 Muxes                |  2310 |     0 |        400 |     66900 |  
+| Slice Registers                            | 17237 |     0 |       1
+| Block RAM Tile    |   38 |     0 |          0 |       365 | 10.41 |
+composant xc7a200tfbg676-2, durée 523 s, microprogramme 3961 cycles

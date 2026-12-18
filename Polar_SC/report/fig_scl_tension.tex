@@ -1,0 +1,18 @@
+% Tension du coeur pendant le test à pleine cadence : SC à liste contre SC, selon le débit codé
+\begin{tikzpicture}
+\begin{axis}[width=0.92\linewidth, height=6.6cm, xlabel={débit codé (Gb/s)}, ylabel={tension du coeur en test (V)},
+  xmin=15, xmax=115, ymin=0.93, ymax=1.0, grid=major, grid style={black, very thin, dotted},
+  legend pos=north east, legend cell align=left, legend style={font=\small},
+  y tick label style={/pgf/number format/.cd, fixed, fixed zerofill, precision=2}]
+\addplot[Paired_5, thick, mark=*] table[comment chars={\#}] {tension_scl_n256.dat};
+\addlegendentry{SCL $L=2$, $N=256$}
+\addplot[Paired_7, only marks, mark=diamond*, mark size=3pt] table[comment chars={\#}] {tension_scl_n128.dat};
+\addlegendentry{SCL $L=2$, $N=128$}
+\addplot[Paired_1, thick, mark=square*] table[comment chars={\#}] {tension_n512_q4.dat};
+\addlegendentry{SC, $N=512$}
+\addplot[Paired_3, only marks, mark=triangle*, mark size=3pt] table[comment chars={\#}] {tension_n256.dat};
+\addlegendentry{SC, $N=256$}
+\addplot[black, dashed, thick, domain=15:115, samples=2] {0.95};
+\node[anchor=north west, font=\small] at (axis cs:60,0.949) {minimum garanti \SI{0.95}{V}};
+\end{axis}
+\end{tikzpicture}

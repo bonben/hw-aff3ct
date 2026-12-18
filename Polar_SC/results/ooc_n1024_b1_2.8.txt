@@ -1,0 +1,13 @@
+#     puts "RESULTAT period=$period wns=$wns fmax=[format %.1f [expr {1000.0 / ($period - $wns)}]]"
+ERROR: [DRC UTLZ-1] Resource utilization: LUT as Memory over-utilized in Top Level Design (This design requires more LUT as Memory cells than are available in the target device. This design requires 19530 of such cell types but only 19000 compatible sites are available in the target device. Please analyze your synthesis results and constraints to ensure the design is mapped to Xilinx primitives as expected. If so, please consider targeting a larger device. Please set tcl parameter "drc.disableLUTOverUtilError" to 1 to change this error to warning.)
+ERROR: [DRC UTLZ-1] Resource utilization: LUT as Shift Register over-utilized in Top Level Design (This design requires more LUT as Shift Register cells than are available in the target device. This design requires 19530 of such cell types but only 19000 compatible sites are available in the target device. Please analyze your synthesis results and constraints to ensure the design is mapped to Xilinx primitives as expected. If so, please consider targeting a larger device. Please set tcl parameter "drc.disableLUTOverUtilError" to 1 to change this error to warning.)
+ERROR: [DRC UTLZ-1] Resource utilization: Variable Length SRL over-utilized in Top Level Design (This design requires more Variable Length SRL cells than are available in the target device. This design requires 19530 of such cell types but only 19000 compatible sites are available in the target device. Please analyze your synthesis results and constraints to ensure the design is mapped to Xilinx primitives as expected. If so, please consider targeting a larger device. Please set tcl parameter "drc.disableLUTOverUtilError" to 1 to change this error to warning.)
+ERROR: [Vivado_Tcl 4-23] Error(s) found during DRC. Placer not run.
+| Slice LUTs*                | 59748 |     0 |          0 |     63400 
+|   LUT as Logic             | 40218 |     0 |          0 |     63400 
+|   LUT as Memory            | 19530 |     0 |          0 |     19000 
+|     LUT as Shift Register  | 19530 |     0 |            |           
+| Slice Registers            | 58547 |     0 |          0 |    126800 
+| F7 Muxes                   |     0 |     0 |          0 |     31700 
+| Block RAM Tile    | 105.5 |     0 |          0 |       135 | 78.15 |
+durée 326 s, latence 407

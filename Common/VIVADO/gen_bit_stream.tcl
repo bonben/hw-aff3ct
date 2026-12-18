@@ -11,7 +11,11 @@ set part_name "xc7a100tcsg324-1"
 set_part $part_name
 
 # Ajouter des fichiers Verilog au projet
-read_verilog [glob $verilog_path/*.v]
+# (Chisel 6 génère du SystemVerilog .sv, les versions précédentes du .v)
+set v_files  [glob -nocomplain $verilog_path/*.v]
+set sv_files [glob -nocomplain $verilog_path/*.sv]
+if { [llength $v_files]  > 0 } { read_verilog $v_files }
+if { [llength $sv_files] > 0 } { read_verilog -sv $sv_files }
 
 read_xdc $xdc_path/nexysA7.xdc
 

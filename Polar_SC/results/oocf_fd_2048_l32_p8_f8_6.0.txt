@@ -1,0 +1,6 @@
+ERROR: [Synth 8-4556] size of variable '_GEN_560' is too large to handle; the size of the variable is 1261568, the limit is 1000000 [<travail>/oocf_fd_2048_l32_p8_f8_6.0/SCLFolded.sv:15381]
+ERROR: [Synth 8-373] invalid index for scalar '_GEN_700' [<travail>/oocf_fd_2048_l32_p8_f8_6.0/SCLFolded.sv:33026]
+ERROR: [Synth 8-6156] failed synthesizing module 'SCLFolded' [<travail>/oocf_fd_2048_l32_p8_f8_6.0/SCLFolded.sv:2]
+ERROR: [Common 17-69] Command failed: Synthesis failed - please see the console or run log file for details
+grep: util_synth.rpt: No such file or directory
+composant xczu19eg-ffvb1517-2-i, placement Default, synthèse Default, durée 33 s, microprogramme 13262 cycles

@@ -1,0 +1,6 @@
+# N=2048 K=1755 K_info=1723 L=32 crc=32-GZIP qp=8 design_ebn0=4.5 qc=4 qi=6 scale=4 offset=0.5
+# ebn0 frames ber_sc_float fer_sc_float ber_scl_float fer_scl_float ber_scl_quant fer_scl_quant ber_hw_model fer_hw_model seconds
+3.50 2352 1.383e-02 4.613e-01 4.770e-04 1.743e-02 1.230e-03 3.954e-02 1.305e-03 4.294e-02 17.7
+3.75 17879 5.180e-03 2.124e-01 3.576e-05 1.790e-03 1.136e-04 4.754e-03 1.242e-04 5.593e-03 134.1
+4.00 157892 1.344e-03 7.009e-02 1.689e-06 8.867e-05 6.250e-06 2.723e-04 9.311e-06 6.333e-04 679.0
+4.25 1454954 2.764e-04 1.893e-02 1.606e-08 1.375e-06 1.057e-07 8.248e-06 5.616e-07 6.873e-05 5003.0

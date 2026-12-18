@@ -1,7 +1,7 @@
 #ifndef CONV_ENCODER_HPP
 #define CONV_ENCODER_HPP
 
-#include "aff3ct.hpp"
+#include "streampu.hpp"
 #include "streampu.hpp"
 
 // #include <iostream>

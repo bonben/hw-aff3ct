@@ -1,0 +1,10 @@
+RESULTAT period=5.0 wns=0.029 fmax=201.2
+| CLB LUTs                | 19697 |     0 |          0 |    522720 |  
+|   LUT as Logic          | 19697 |     0 |          0 |    522720 |  
+|   LUT as Memory         |     0 |     0 |          0 |    161280 |  
+| CLB Registers           | 16701 |     0 |          0 |   1045440 |  
+| F7 Muxes                |   983 |     0 |          0 |    261360 |  
+| CLB Registers                              | 16701 |     0 |        
+| Block RAM Tile    | 65.5 |     0 |          0 |       984 |  6.66 |
+| URAM              |    0 |     0 |          0 |       128 |  0.00 |
+composant xczu19eg-ffvb1517-2-i, durée 1311 s, microprogramme 7070 cycles

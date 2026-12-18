@@ -1,0 +1,11 @@
+ERROR: [Route 35-3] Design is not routable as its global congestion level is 6.
+ERROR: [Route 35-4445] route_design is terminated due to errors/critical warnings issued before and during initial routing. The issues reported cannot be resolved later in route_design.
+ERROR: [Common 17-39] 'route_design' failed due to earlier errors.
+| CLB LUTs*               | 199713 |     0 |          0 |    522720 | 
+|   LUT as Logic          | 199713 |     0 |          0 |    522720 | 
+|   LUT as Memory         |      0 |     0 |          0 |    161280 | 
+| CLB Registers           |  27373 |     0 |          0 |   1045440 | 
+| F7 Muxes                |  47733 |     0 |          0 |    261360 | 
+| Block RAM Tile    |  133 |     0 |          0 |       984 | 13.52 |
+| URAM              |    0 |     0 |          0 |       128 |  0.00 |
+composant xczu19eg-ffvb1517-2-i, durée 4143 s, microprogramme 7801 cycles

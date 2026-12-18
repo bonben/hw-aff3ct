@@ -1,0 +1,10 @@
+RESULTAT period=2.6 wns=-0.758 fmax=297.8
+| Slice LUTs                 | 34347 |     0 |          0 |     63400 
+|   LUT as Logic             | 22070 |     0 |          0 |     63400 
+|   LUT as Memory            | 12277 |     0 |          0 |     19000 
+|     LUT as Shift Register  | 12277 |     0 |            |           
+| Slice Registers            | 31303 |     0 |          0 |    126800 
+| F7 Muxes                   |     0 |     0 |          0 |     31700 
+| Slice Registers                            | 31303 |     0 |        
+| Block RAM Tile    | 28.5 |     0 |          0 |       135 | 21.11 |
+durée 366 s, latence 227

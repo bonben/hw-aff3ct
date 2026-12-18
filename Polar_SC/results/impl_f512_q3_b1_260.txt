@@ -1,0 +1,9 @@
+      1 ERROR: [Common 17-69] Command failed: Placer could not place all instances
+      1 ERROR: [Place 30-484] The packing of LUTRAM/SRL instances into capable slices could not be obeyed. 
+      1 ERROR: [Place 30-99] Placer failed with error: 'Could not place all lutrams'
+      1 Please review all ERROR, CRITICAL WARNING, and WARNING messages during placement to understand the cause for failure.
+grep: util_impl.rpt: Aucun fichier ou dossier de ce nom
+grep: power.rpt: Aucun fichier ou dossier de ce nom
+grep: timing.rpt: Aucun fichier ou dossier de ce nom
+f=260.000 MHz, latence 263, durée 580 s
+pas de bitstream

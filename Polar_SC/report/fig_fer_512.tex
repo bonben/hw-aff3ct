@@ -1,0 +1,17 @@
+% Taux d'erreur trame du code (512, 256) : simulation et carte dans la boucle
+\begin{tikzpicture}
+\begin{semilogyaxis}[width=0.92\linewidth, height=7.2cm, xlabel={$E_b/N_0$ (dB)}, ylabel={taux d'erreur trame},
+  xmin=1, xmax=4.5, ymin=5e-6, ymax=1, grid=major, grid style={black, very thin, dotted}, legend pos=south west,
+  legend cell align=left, legend style={font=\small}]
+\addplot[black, thick] table[x index=0, y index=3, comment chars={\#}] {../results/fer_N512_q3_4.dat};
+\addlegendentry{SC flottant (AFF3CT)}
+\addplot[Paired_1, thick] table[x index=0, y index=9, comment chars={\#}] {../results/fer_N512_q3_4.dat};
+\addlegendentry{modèle, canal 3 bits, interne 4 bits}
+\addplot[Paired_1, only marks, mark=o, mark size=3pt, thick] table[x index=0, y index=11, comment chars={\#}] {../results/hil_N512_q3_4.dat};
+\addlegendentry{carte, canal 3 bits, interne 4 bits}
+\addplot[Paired_3, thick] table[x index=0, y index=9, comment chars={\#}] {../results/fer_N512_q3_3.dat};
+\addlegendentry{modèle, canal 3 bits, interne 3 bits}
+\addplot[Paired_3, only marks, mark=square, mark size=3pt, thick] table[x index=0, y index=11, comment chars={\#}] {../results/hil_N512_q3_3.dat};
+\addlegendentry{carte, canal 3 bits, interne 3 bits}
+\end{semilogyaxis}
+\end{tikzpicture}

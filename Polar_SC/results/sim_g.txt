@@ -1,0 +1,6 @@
+1000 vecteurs à 2 dB, dont 186 trames fausses pour le modèle
+RESULTAT trames=1000 ecarts=0 latence=65
+1000 vecteurs à 2 dB, dont 186 trames fausses pour le modèle
+RESULTAT trames=1000 ecarts=0 latence=143
+1000 vecteurs à 2 dB, dont 252 trames fausses pour le modèle
+RESULTAT trames=1000 ecarts=0 latence=76

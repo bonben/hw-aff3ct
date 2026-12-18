@@ -1,0 +1,9 @@
+RESULTAT period=8.0 wns=-10.788 fmax=53.2
+| Slice LUTs                 | 30834 |     0 |          0 |     63400 
+|   LUT as Logic             | 29810 |     0 |          0 |     63400 
+|   LUT as Memory            |  1024 |     0 |          0 |     19000 
+| Slice Registers            |  4126 |     0 |          0 |    126800 
+| F7 Muxes                   |  1009 |     0 |          0 |     31700 
+| Slice Registers                            |  4126 |     0 |        
+| Block RAM Tile    |    8 |     0 |          0 |       135 |  5.93 |
+composant xc7a100tcsg324-1, durée 627 s, microprogramme 507 cycles

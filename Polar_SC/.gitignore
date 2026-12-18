@@ -1,0 +1,8 @@
+build*/
+CHISEL/project/
+CHISEL/target/
+VERILOG/
+VIVADO/runs/
+*.log
+*.jou
+scripts/local.sh

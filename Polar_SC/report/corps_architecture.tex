@@ -1,0 +1,104 @@
+\section{Banc de test}
+
+Le banc (\texttt{Polar\_SC/bench}, exécutable \texttt{polar\_sc\_bench}) est une chaîne AFF3CT et StreamPU classique :
+source aléatoire, codeur polaire systématique, modulation BPSK, canal AWGN, puis plusieurs décodeurs en parallèle sur
+les mêmes trames bruitées, chacun avec son moniteur de taux d'erreur :
+
+\begin{itemize}
+  \item \texttt{Decoder\_polar\_SC\_naive\_sys} d'AFF3CT en flottant : la référence ;
+  \item \texttt{Decoder\_polar\_SC\_fast\_sys} d'AFF3CT en flottant : même résultat attendu, il sert de contrôle ;
+  \item le SC d'AFF3CT alimenté par les LLR quantifiés (calculs internes non saturés) : il isole la perte due à la seule
+        quantification du canal ;
+  \item un modèle exact du matériel (\texttt{Decoder\_polar\_SC\_hw.hpp}) : mêmes largeurs, mêmes saturations, mêmes noeuds
+        élagués que le circuit ;
+  \item avec l'option \texttt{-{}-fpga}, la carte elle-même, par le port série. Chaque mot rendu par la carte est comparé
+        à celui du modèle, et le banc compte les trames qui diffèrent.
+\end{itemize}
+
+Les bits gelés sont construits par AFF3CT (approximation gaussienne, $E_b/N_0$ de conception \SI{2.5}{dB}) et exportés
+dans \texttt{data/} : le générateur du circuit lit ce même fichier. Le banc écrit aussi des vecteurs de test (LLR
+quantifiés et mots attendus) pour la simulation du RTL et pour la mémoire de test embarquée sur la carte.
+Sans la carte, la simulation est répartie sur tous les coeurs (environ \num{370000} trames par seconde sur berthier
+pour le code $(1024, 512)$ avec les quatre décodeurs).
+
+\section{Quantification}
+
+Les LLR sont en signe et module, avec un zéro signé : le signe d'un LLR nul reste celui du bit le plus vraisemblable
+avant arrondi, ce qui évite de biaiser les décisions. Le module du canal vaut
+$\lfloor |y| \cdot \text{échelle} + 0{,}5 \rfloor$, saturé, avec $y = \pm 1 + \text{bruit}$.
+
+\begin{figure}[ht]
+  \centering
+  \input{fig_fer_quant}
+  \caption{Taux d'erreur trame du code $(1024, 512)$ selon la quantification. Les courbes quantifiées sont celles du
+  modèle exact du matériel.}
+  \label{fig:quant}
+\end{figure}
+
+La figure~\ref{fig:quant} donne le compromis. Trois bits pour le canal (signe et deux bits de module) et quatre bits en
+interne coûtent environ \SI{0.25}{dB} par rapport au flottant. Descendre à trois bits internes coûte environ
+\SI{0.6}{dB}, et deux bits de canal plus d'un décibel. À l'inverse, cinq et six bits ramènent la perte à moins de
+\SI{0.05}{dB}, pour un circuit à peu près deux fois plus gros.
+
+\section{Architecture}
+
+\subsection{Principe}
+
+Le décodeur est entièrement déroulé et pipeliné : l'arbre de décodage SC est mis à plat, chaque opération $f$, $g$ ou
+noeud terminal a son propre matériel, et des registres séparent les étages. Une trame entre à chaque cycle d'horloge et
+un mot de code estimé sort à chaque cycle, après une latence fixe. Le débit codé vaut donc $N \cdot f_\text{clk}$,
+sans aucune mémoire partagée ni contrôle. C'est l'architecture qui donne le plus haut débit pour un décodeur SC ; son
+prix est la surface, et surtout la mémoire : les LLR d'un noeud doivent attendre, dans une ligne à retard, que le fils
+gauche ait fini de décoder avant de servir au calcul de $g$.
+
+Le code étant systématique, le circuit rend le mot de code estimé ; les bits d'information s'y lisent directement.
+
+\subsection{Élagage de l'arbre}
+
+Comme dans Fast-SSC, les sous-arbres dont le décodage est direct ne sont pas développés :
+\begin{itemize}
+  \item taux 0 : mot nul, aucun matériel ;
+  \item taux 1 : décision dure sur les signes ;
+  \item SPC (un seul bit gelé, taille 4 ou plus) : décision dure, puis inversion du bit le moins fiable si la parité est
+        fausse ;
+  \item fils gauche de taux 0 : $g$ se réduit à une addition, sans attendre de somme partielle. Les noeuds à répétition
+        sont couverts par ce cas.
+\end{itemize}
+
+\subsection{Insertion automatique des registres}
+
+Le générateur (Chisel, \texttt{SCDecoder.scala}) date chaque signal par son étage de pipeline et par le nombre de niveaux
+de logique traversés depuis le dernier registre. Chaque opération a un coût en niveaux de LUT. Quand le cumul
+dépasserait le budget donné en paramètre, un registre est inséré. Les signaux en avance sur les autres passent par une
+ligne à retard, réalisée selon sa profondeur en bascules, en registres à décalage (SRL) ou en mémoire bloc utilisée
+comme tampon circulaire. Le même générateur produit donc toute une famille de circuits, du plus compact au plus
+pipeliné, sans réécriture. Un mode à blanc donne la latence et le volume des retards sans rien construire.
+
+\subsection{Arithmétique}
+
+\begin{itemize}
+  \item $f$ : signe par ou exclusif, module par minimum. Les modules ne grandissent pas : un seul niveau de logique.
+  \item $g(a, b, u) = b + (1 - 2u)\,a$, saturé. La somme partielle $u$ arrive tard ; trois formes sont disponibles
+        (paramètre \texttt{-{}-g}) : précalcul de la somme et de la différence dès l'arrivée des LLR, puis sélection par
+        $u$ en un niveau de logique ; même précalcul au dernier cycle, pour ne retarder que les LLR bruts ; calcul direct
+        après $u$, le plus économe en LUT.
+  \item Largeurs minimales : le générateur suit la borne du module de chaque signal. Un $f$ ne coûte jamais un bit de
+        plus que ses entrées, et un $g$ ne sature qu'à partir du niveau où la borne dépasse la largeur interne.
+  \item Recombinaison des sommes partielles : les ou exclusifs sont absorbés dans la LUT de l'opération suivante au lieu
+        de former un niveau de logique à part.
+  \item SPC : le minimum se cherche par comparaison de toutes les paires en un niveau de logique jusqu'à la taille 32,
+        par tournoi au-delà.
+\end{itemize}
+
+\subsection{Carte}
+
+Le circuit complet (\texttt{Top.scala}) a deux domaines d'horloge : \SI{100}{MHz} pour l'UART et le pilotage, et une
+horloge rapide produite par un MMCM pour le décodeur. Deux usages :
+\begin{itemize}
+  \item décodage d'une trame envoyée par le port série (le banc AFF3CT avec la carte dans la boucle) : il valide la
+        fonction, mais son débit est celui du port série ;
+  \item test à pleine cadence : 64 trames bruitées en mémoire sont rejouées en boucle, une par cycle de l'horloge
+        rapide, et chaque mot décodé est comparé au mot attendu, calculé par le modèle. Deux compteurs (trames testées,
+        trames en écart) sont relus par le port série. C'est ce test qui prouve le débit : le décodeur travaille
+        réellement à une trame par cycle, sur du matériel, avec des entrées bruitées.
+\end{itemize}

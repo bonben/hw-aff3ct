@@ -1,0 +1,10 @@
+RESULTAT period=7.0 wns=-5.080 fmax=82.8
+| CLB LUTs                | 221988 |     0 |          0 |    522720 | 
+|   LUT as Logic          | 221988 |     0 |          0 |    522720 | 
+|   LUT as Memory         |      0 |     0 |          0 |    161280 | 
+| CLB Registers           |  27446 |     0 |          0 |   1045440 | 
+| F7 Muxes                |      0 |     0 |          0 |    261360 | 
+| CLB Registers                              |  27446 |     0 |       
+| Block RAM Tile    |  133 |     0 |          0 |       984 | 13.52 |
+| URAM              |    0 |     0 |          0 |       128 |  0.00 |
+composant xczu19eg-ffvb1517-2-i, placement AltSpreadLogic_high, synthèse AlternateRoutability, durée 8654 s, microprogramme 7801 cycles
