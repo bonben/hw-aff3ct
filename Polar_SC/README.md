@@ -180,3 +180,37 @@ Taux d'erreur du modèle exact du matériel (le circuit lui est identique au bit
 | 6,5 dB | 1,6e-6 | 1,7e-8 | 1,4e-7 | 2,3e-9 |
 
 Avec un rendement de 0,8, Es/N0 vaut Eb/N0 moins 0,97 dB : 5,5 dB de Es/N0 correspondent à 6,47 dB de Eb/N0.
+
+### Décodeurs à liste du (400,320)
+
+Même code raccourci, toujours 320 bits d'information, décodé à liste avec un CRC court pris sur les positions non
+gelées (K = 324 ou 326). Le CRC est dimensionné par simulation à Eb/N0 = 5 dB : trop long, il coûte plus de rendement
+qu'il ne rapporte de sélection. Sans CRC (`--crc none` du banc), la liste n'apporte presque rien à fort rapport signal
+sur bruit.
+
+| FER à 5,0 dB | sans CRC | CRC 4 | CRC 5 | CRC 6 | CRC 8 | CRC 11 |
+|---|---|---|---|---|---|---|
+| L = 2 | 1,7e-4 | 9,8e-5 | 1,0e-4 | 1,5e-4 | 2,4e-4 | 3,1e-4 |
+| L = 4 (`--fast 3`) | 1,4e-4 | 1,9e-5 | 1,7e-5 | 9,8e-6 | 2,7e-5 | 3,4e-5 |
+
+Pour L = 4, le nombre de candidats par noeud rapide compte : `--fast 1` perd un facteur 4 à 7 en FER, `--fast 2` est
+un peu moins bon que `--fast 3`. Pour L = 2, il est sans effet. Retenus : L = 2 avec CRC 4-ITU (`--fast 1`), L = 4 avec
+CRC 6-ITU (`--fast 3`). Courbes : `results/scl_N512_M400_K320_L*_c*_k*.dat`.
+
+| Eb/N0 | SC | L = 2, CRC 4 | L = 4, CRC 6 |
+|---|---|---|---|
+| 4,0 dB | | 1,35e-2 | 4,9e-3 |
+| 4,5 dB | | 1,36e-3 | 3,5e-4 |
+| 5,0 dB | 8,6e-4 | 1,04e-4 | 1,2e-5 |
+| 5,5 dB | 1,37e-4 | 9,0e-6 | 6,7e-7 |
+| 6,0 dB | 1,4e-5 | 2,7e-7 | aucune erreur sur 1,5e7 trames |
+
+Circuits entièrement déroulés, 4 niveaux de LUT par étage, LLR du canal sur 4 bits, internes sur 6, métriques de
+chemin sur 8 ; 1000 trames en xsim contre le modèle, 0 écart. Placement-routage hors contexte sur VU13P, période de
+3,0 ns tenue :
+
+| Décodeur | LUT | Bascules | BRAM (tuiles) | Latence | fmax estimée | Débit utile à 333 MHz | Eb/N0 pour FER 1,36e-4 |
+|---|---|---|---|---|---|---|---|
+| SC (`s400_b1`, tenu à 500 MHz) | 22 388 | 33 459 | 138 | 203 cycles | 562 MHz | 160 Gb/s à 500 MHz | 5,5 dB |
+| L = 2, CRC 4 (`l2c4_400`) | 50 050 | 69 222 | 212 | 178 cycles | 350 MHz | 107 Gb/s | 4,95 dB |
+| L = 4, CRC 6 (`l4c6_400`) | 221 753 | 161 955 | 241 | 211 cycles | 335 MHz | 107 Gb/s | 4,65 dB |

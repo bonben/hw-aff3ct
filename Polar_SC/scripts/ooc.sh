@@ -1,10 +1,10 @@
 #!/bin/bash
-# Lance VIVADO/ooc.tcl sur la machine distante pour VERILOG/<nom> : ooc.sh <nom> <période ns> <synth|impl|reimpl> [directive de placement] [directive de routage] ; PART=<composant> (défaut : Artix-7 de la Nexys)
+# Lance VIVADO/ooc.tcl sur la machine distante pour VERILOG/<nom> : ooc.sh <nom> <période ns> <synth|impl|reimpl|reimplw> [directive de placement] [directive de routage] ; PART=<composant> (défaut : Artix-7 de la Nexys)
 # Résultat : results/ooc_<nom>_<période>.txt
 . "$(dirname "$0")/env.sh"
 name=$1; period=$2; stage=$3; pdir=${4:-Default}; rdir=${5:-Default}
 w=$ROOT/VERILOG/$name; r=$POLAR_SC_RDIR/ooc_${name}_$period$TAG
-[ "$stage" = reimpl ] || $SSH "rm -rf $r"
+case "$stage" in reimpl*) ;; *) $SSH "rm -rf $r" ;; esac
 $SSH "mkdir -p $r"
 tar cf - -C "$w" $(cd "$w"; ls *.sv) -C "$ROOT/VIVADO" ooc.tcl | $SSH "tar xf - -C $r"
 t0=$(date +%s)
