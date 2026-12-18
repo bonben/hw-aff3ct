@@ -73,6 +73,18 @@ au-delà d'environ 110 Gb/s en 4 bits internes. `scripts/mesure.sh <nom> [durée
 test et relève tension et température par le capteur interne (`scripts/xadc.sh`). Ne pas laisser tourner le test
 d'un circuit N=1024 : le FPGA chauffe vite. Détail dans `report/rapport.pdf`.
 
+Code (1024, 512) sur la même carte (canal 3 bits, calcul direct de g, 2 secondes de test, alimentation USB puis
+externe 5 V 4 A : la tension du coeur en test est la même à 2 mV près, c'est le régulateur de la carte qui la fixe) :
+
+| Bits internes | Budget | MHz | Débit codé | Latence | LUT | Bascules | Mém. bloc | Marge (ns) | Coeur (V) | Écarts |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 4 | 4 | 75 | 76,8 Gb/s | 123 | 45 738 | 62 138 | 104,5 | +1,17 | 0,950 | 0 |
+| 4 | 4 | 87,5 | 89,6 Gb/s | 123 | 45 674 | 62 130 | 104,5 | +0,95 | 0,942 | 0 |
+| 4 | 4 | 100 | 102,4 Gb/s | 123 | 45 676 | 62 130 | 104,5 | +0,63 | 0,934 | 0 |
+| 3 | 4 | 100 | 102,4 Gb/s | 123 | 31 181 | 56 367 | 116 | +0,34 | 0,948 | 0 |
+| 3 | 3 | 125 | 128,0 Gb/s | 161 | 33 562 | 55 026 | 116 | +0,24 | 0,934 | 0 |
+| 4 | 3 | 150 | 153,6 Gb/s | 141 | 56 778 | | | +0,12 | 0,886 | toutes |
+
 Options de génération (variables d'environnement de `gen.sh` et `impl.sh`) : `GMODE` (0 précalcul de g, 1 précalcul
 tardif, 2 calcul direct), `FFMAX` (retard jusqu'auquel une ligne reste en bascules), `SCALE` (échelle des vecteurs).
 
