@@ -105,7 +105,7 @@ static Params parse(int argc, char** argv)
     if (!a.empty()) { std::cerr << "option inconnue : --" << a.begin()->first << "\n"; std::exit(1); }
     if (p.M <= 0 || p.M > p.N) p.M = p.N;
     if (!p.fpga.empty()) p.threads = 1;
-    if (p.crc.empty() || p.crc == "none") { std::cerr << "le décodeur à liste d'AFF3CT utilisé ici demande un CRC\n"; std::exit(1); }
+    if (p.crc == "none") p.crc.clear(); // sans CRC : liste simple, le chemin de meilleure métrique est rendu
     return p;
 }
 
@@ -141,6 +141,13 @@ static std::vector<std::vector<int>> crc_rows(const Params& p, const int k_info,
 }
 
 // Une chaîne complète ; chaque fil de simulation a la sienne.
+static std::unique_ptr<module::Decoder_SIHO<int, float>> make_scl(const Params& p, const std::vector<bool>& frozen,
+                                                                                 module::CRC<int>& crc)
+{
+    if (p.crc.empty()) return std::make_unique<module::Decoder_polar_SCL_naive_sys<int, float>>(p.K, p.N, p.L, frozen);
+    return std::make_unique<module::Decoder_polar_SCL_naive_CA_sys<int, float>>(p.K, p.N, p.L, frozen, crc);
+}
+
 struct Chain
 {
     enum { FLOAT, FAST, QUANT, MODEL, FPGA, N_DEC };
@@ -161,8 +168,8 @@ struct Chain
     Shortener sht;
     Quantizer_sm qnt;
     module::Decoder_polar_SC_naive_sys<int, float> dec_float;
-    module::Decoder_polar_SCL_naive_CA_sys<int, float> dec_fast;
-    module::Decoder_polar_SCL_naive_CA_sys<int, float> dec_quant;
+    std::unique_ptr<module::Decoder_SIHO<int, float>> dec_fast_p, dec_quant_p;
+    module::Decoder_SIHO<int, float> &dec_fast, &dec_quant;
     Decoder_polar_SCL_hw dec_model;
     std::unique_ptr<Decoder_polar_SC_fpga> dec_fpga;
     std::vector<std::unique_ptr<module::Monitor_BFER<int>>> mnt;
@@ -172,8 +179,8 @@ struct Chain
     Chain(const Params& p, const std::vector<bool>& frozen, const int k_info, const int seed)
       : p(p), sigma(1, 1.f), k_info(k_info), src(k_info, seed), crc(make_crc(p, k_info)), enc(p.K, p.N, frozen), mdm(p.N, true),
         chn(p.N, tools::Gaussian_noise_generator_implem::FAST, seed),
-        sht(p.N, p.M), qnt(p.N, p.qc, p.scale, p.offset), dec_float(p.K, p.N, frozen), dec_fast(p.K, p.N, p.L, frozen, *crc),
-        dec_quant(p.K, p.N, p.L, frozen, *crc),
+        sht(p.N, p.M), qnt(p.N, p.qc, p.scale, p.offset), dec_float(p.K, p.N, frozen), dec_fast_p(make_scl(p, frozen, *crc)),
+        dec_quant_p(make_scl(p, frozen, *crc)), dec_fast(*dec_fast_p), dec_quant(*dec_quant_p),
         dec_model(p.K, p.N, p.L, frozen, p.qi, p.qp, crc_rows(p, k_info, p.K), p.fast)
     {
         if (!p.fpga.empty()) dec_fpga = std::make_unique<Decoder_polar_SC_fpga>(p.K, p.N, frozen, p.fpga, p.baud);
