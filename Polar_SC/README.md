@@ -106,6 +106,11 @@ scripts/impl.sh s256_b4_112 256 136 3 5 4 100 9 1 8 Default 2.5
 
 - Circuit retenu : `bitstreams/scl2_256_q5_b4_112MHz.bit` (N=256, L=2, 112,5 MHz, 28,8 Gb/s codés, 0 écart sur
   3,4e10 trames, coeur à 0,954 V en test).
+- Liste L=4 du (2048,1723) avec CRC-32, semi-déroulée (une trame tous les 64 cycles, `--fast 1`), hors contexte sur
+  xcvu13p-figd2104-2-e : 697 734 LUT (40 %), 290 250 bascules, aucune mémoire bloc, latence 145 cycles. Période de
+  8,0 ns non tenue (marge -4,434 ns), 80,4 MHz estimés, soit 2,57 Gb/s codés et 2,16 Gb/s d'information. Chemin
+  critique : 11 niveaux de LUT, 93 % de routage (`results/ooc_u4_2048_i64_8.0_vu13p.txt`). La synthèse demande 149 Go
+  de mémoire.
 
 ## Décodeur SC à liste replié
 
