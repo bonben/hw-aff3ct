@@ -1,0 +1,364 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\renewcommand{\figurename}{Figure}\renewcommand{\tablename}{Tableau}
+\renewcommand{\contentsname}{Sommaire}\renewcommand{\refname}{Références}
+\frenchspacing
+\usepackage{lmodern}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{siunitx}
+\sisetup{locale=FR, group-minimum-digits=4}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\usepackage[hidelinks]{hyperref}
+\input{colors}
+\newcommand{\code}[2]{$(#1, #2)$}
+
+\title{Décodeurs polaires SC et SC à liste déroulés, semi-déroulés et repliés sur FPGA}
+\author{}
+\date{19 décembre 2026}
+
+\begin{document}
+\maketitle
+
+\section{Résumé}
+
+Un générateur Chisel produit des décodeurs polaires à annulation successive (SC) et à liste avec CRC (SCL), dans
+trois architectures : entièrement déroulée (un mot de code par cycle d'horloge), semi-déroulée (un mot de code tous
+les $I$ cycles) et repliée (un chemin de données réutilisé). Chaque circuit est identique au bit près à un modèle C++
+branché dans un banc AFF3CT, qui donne son taux d'erreur. Les circuits sont placés et routés hors contexte avec
+Vivado 2024.1, sur Zynq UltraScale+ ZU19EG puis sur Virtex UltraScale+ VU13P. Le rapport du 17 décembre couvre les
+circuits mesurés sur carte Nexys A7 ; celui-ci couvre les grands codes.
+
+\begin{table}[H]
+\centering\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{llrrrrr}
+\toprule
+Code & Décodeur & LUT & Mém. bloc & Fréquence & Débit d'information & $E_b/N_0$ \\
+\midrule
+\code{2048}{1723} & SC déroulé (ZU19EG) & \num{107067} & 776,5 & \SI{333}{MHz} tenue & \SI{574}{Gb/s} & \SI{5.0}{dB} \\
+\code{2048}{1723} & $L=2$ déroulé & \num{359802} & 430 & \SI{252}{MHz} estimée & \SI{435}{Gb/s} & \SI{4.75}{dB} \\
+\code{2048}{1723} & $L=2$, $I=4$ & \num{366888} & 0 & \SI{271}{MHz} estimée & \SI{117}{Gb/s} & \SI{4.75}{dB} \\
+\code{2048}{1723} & $L=4$, $I=64$ & \num{697734} & 0 & \SI{80}{MHz} estimée & \SI{2.16}{Gb/s} & \SI{4.6}{dB} \\
+\code{2048}{1723} & $L=8$ replié (ZU19EG) & \num{34934} & 38 & \SI{192}{MHz} tenue & \SI{82}{Mb/s} & \SI{4.3}{dB} \\
+\code{2048}{1723} & $L=32$ replié (ZU19EG) & \num{219307} & 133 & \SI{74}{MHz} tenue & \SI{16}{Mb/s} & \SI{4.2}{dB} \\
+\midrule
+\code{400}{320} & SC déroulé & \num{22388} & 138 & \SI{500}{MHz} tenue & \SI{160}{Gb/s} & \SI{5.5}{dB} \\
+\code{400}{320} & $L=2$ déroulé & \num{50050} & 212 & \SI{333}{MHz} tenue & \SI{107}{Gb/s} & \SI{4.95}{dB} \\
+\code{400}{320} & $L=4$ déroulé & \num{221753} & 241 & \SI{333}{MHz} tenue & \SI{107}{Gb/s} & \SI{4.65}{dB} \\
+\midrule
+\code{4096}{2048} & SC déroulé & \num{331204} & 2275,5 & \SI{298}{MHz} estimée & \SI{610}{Gb/s} & \\
+\bottomrule
+\end{tabular}
+\caption{Circuits principaux. Cible VU13P sauf mention. $E_b/N_0$ : rapport nécessaire pour un taux d'erreur trame de
+$10^{-4}$ (codes de 2048) ou de \num{1.36e-4} (code de 400), d'après le modèle exact du circuit.}
+\label{tab:resume}
+\end{table}
+
+Points principaux :
+\begin{itemize}
+  \item Le SC déroulé du \code{2048}{1723} tient \SI{333}{MHz} sur ZU19EG, soit \SI{683}{Gb/s} codés. Aucun décodeur
+        déroulé de ce code n'est publié sur FPGA ; le point le plus proche est le \code{2048}{1024} de Giard et al.
+        à \SI{416}{Gb/s} codés sur Stratix IV.
+  \item La liste coûte cher en déroulé : de $L=1$ à $L=2$, 3,4 fois plus de LUT et un quart de fréquence en moins ;
+        $L=4$ ne tient dans le VU13P qu'en semi-déroulé. Aucun SCL déroulé n'est publié sur FPGA.
+  \item Au-delà de $L=4$, seule l'architecture repliée passe : $L=8$ à \SI{82}{Mb/s}, $L=32$ à \SI{16}{Mb/s}, pour
+        \SI{0.7}{dB} à \SI{0.8}{dB} de gain sur le SC.
+  \item Sur les grands circuits, la fréquence est bornée par le routage (plus de \SI{93}{\percent} du délai des
+        chemins critiques), pas par la logique.
+\end{itemize}
+
+\section{Méthode}
+
+\subsection{Flot}
+
+\begin{itemize}
+  \item \textbf{Banc.} Chaîne AFF3CT : source, CRC, codeur polaire, BPSK, canal gaussien, puis en parallèle les
+        décodeurs flottants d'AFF3CT, leur version quantifiée et le modèle exact du matériel. Le banc écrit les bits
+        gelés, la matrice du CRC et les vecteurs de test.
+  \item \textbf{Générateur.} Chisel 6. L'arbre de décodage est élagué d'après les bits gelés, les registres sont
+        insérés selon un budget de niveaux de LUT par étage, et les lignes à retard vont en bascules, en registres à
+        décalage ou en mémoires bloc selon leur profondeur.
+  \item \textbf{Vérification.} Chaque circuit est simulé avec xsim sur les vecteurs du banc (300 à 2000 trames selon la
+        taille) : aucun écart avec le modèle sur tous les circuits de ce rapport.
+  \item \textbf{Placement-routage.} Hors contexte, décodeur seul : les interfaces qui amènent $N$ LLR par cycle ne
+        sont pas comptées. Fréquence « tenue » : marge positive à la période demandée. Fréquence « estimée » :
+        $1/(\text{période} - \text{marge})$ d'un essai à marge négative.
+\end{itemize}
+
+\subsection{Paramètres communs}
+
+LLR du canal sur 4 bits, LLR internes sur 6 bits, métriques de chemin sur 8 bits, module du canal
+$\lfloor 4\,|y| + 0{,}5 \rfloor$. Bits gelés par approximation gaussienne, à \SI{4.5}{dB} pour les codes de 2048 et à
+\SI{5}{dB} pour le code de 400. Le \code{2048}{1723} à liste porte un CRC de 32 bits (1755 positions non gelées) ; le
+rapport $E_b/N_0$ compte toujours les seuls bits d'information.
+
+\subsection{Trois architectures}
+
+\begin{itemize}
+  \item \textbf{Déroulée} ($I=1$). Un étage par opération de l'arbre, une trame par cycle, débit codé
+        $N \cdot f_\text{clk}$. Les LLR en attente occupent des lignes à retard, mises en mémoires bloc.
+  \item \textbf{Semi-déroulée} ($I>1$). Même structure, une trame tous les $I$ cycles. Les lignes à retard deviennent
+        des registres rechargés tous les $I$ cycles, et plusieurs étages peuvent se fondre en un cycle long.
+  \item \textbf{Repliée.} Un seul chemin de données traite $p$ LLR par chemin et par cycle, piloté par un
+        microprogramme tiré des bits gelés ; feuilles rapides jusqu'à la taille $f$.
+\end{itemize}
+
+Dans le décodeur à liste, un noeud rapide garde au plus $2^k$ candidats par chemin (option \texttt{--fast k}). Pour
+$L=2$, $k=1$ suffit. Pour $L=4$ et $L=8$, $k=1$ dégrade le taux d'erreur d'un facteur 4 à 7 ; il faut $k=2$ ou $k=3$.
+
+\section{Code \code{2048}{1723}}
+
+\subsection{Taux d'erreur}
+
+\begin{figure}[H]
+\centering
+\input{fig_etude_fer_2048}
+\caption{Taux d'erreur trame du \code{2048}{1723}, modèles exacts des circuits (canal 4 bits, interne 6 bits). SC et
+$L=2$ : circuits déroulés. $L=4$ : $k=2$. $L=8$ et $L=32$ : circuits repliés, $f=16$. En pointillé, SC flottant
+d'AFF3CT.}
+\label{fig:fer2048}
+\end{figure}
+
+\begin{itemize}
+  \item La quantification coûte environ \SI{0.2}{dB} au SC.
+  \item À $10^{-4}$ : SC \SI{5.0}{dB}, $L=2$ \SI{4.75}{dB}, $L=4$ \SI{4.5}{dB} avec $k=2$ (\SI{4.6}{dB} avec $k=1$),
+        $L=8$ \SI{4.3}{dB}, $L=32$ \SI{4.2}{dB}.
+  \item En $L=32$, les feuilles rapides du circuit replié coûtent : à \SI{4.0}{dB}, \num{5.6e-4} pour $f=16$ contre
+        \num{2.6e-4} pour le SCL quantifié d'AFF3CT ; $f=4$ ramène à \num{3.0e-4}.
+\end{itemize}
+
+\subsection{Circuits déroulés et semi-déroulés}
+
+\begin{table}[H]
+\centering\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{llrrrrrrr}
+\toprule
+Décodeur & Cible & LUT & Bascules & Mém. bloc & Latence & Fréquence & Débit codé & Débit d'info. \\
+\midrule
+SC, $I=1$ & ZU19EG & \num{107067} & \num{167863} & 776,5 & 546 & 333 tenue & \SI{683}{Gb/s} & \SI{574}{Gb/s} \\
+$L=2$, $I=1$ & ZU19EG & \num{374498} & & 430 & 552 & \multicolumn{3}{l}{non routable (congestion 6)} \\
+$L=2$, $I=1$ & VU13P & \num{359802} & \num{343565} & 430 & 552 & 252 estimée & \SI{517}{Gb/s} & \SI{435}{Gb/s} \\
+$L=2$, $I=4$ & ZU19EG & \num{371956} & \num{327641} & 0 & 552 & 217 estimée & \SI{111}{Gb/s} & \SI{93}{Gb/s} \\
+$L=2$, $I=4$ & VU13P & \num{366888} & \num{328143} & 0 & 552 & 271 estimée & \SI{139}{Gb/s} & \SI{117}{Gb/s} \\
+$L=2$, $I=64$ & VU13P & \num{271377} & \num{154853} & 0 & 133 & 118 estimée & \SI{3.78}{Gb/s} & \SI{3.18}{Gb/s} \\
+$L=4$, $I=64$ & VU13P & \num{697734} & \num{290250} & 0 & 145 & 80 estimée & \SI{2.57}{Gb/s} & \SI{2.16}{Gb/s} \\
+\bottomrule
+\end{tabular}
+\caption{\code{2048}{1723}, placement-routage hors contexte. Fréquences en MHz ; latence en cycles. ZU19EG :
+\num{522720} LUT et 984 mémoires bloc ; VU13P : \num{1728000} LUT et \num{2688} mémoires bloc.}
+\label{tab:deroule2048}
+\end{table}
+
+\begin{itemize}
+  \item \textbf{SC.} \SI{20}{\percent} des LUT du ZU19EG, mais \SI{79}{\percent} de ses mémoires bloc : ce sont les
+        lignes à retard qui remplissent le composant.
+  \item \textbf{$L=2$ déroulé.} 3,4 fois les LUT du SC. Il occupe \SI{72}{\percent} du ZU19EG et ne s'y route pas ;
+        sur le VU13P (\SI{21}{\percent}) il se route, à \SI{252}{MHz} pour \SI{333}{MHz} demandés.
+  \item \textbf{$L=2$, $I=64$ sur ZU19EG.} Non routable non plus (congestion de niveau 6), avec les directives par
+        défaut comme avec les directives d'étalement.
+  \item \textbf{$L=4$, $I=64$.} \SI{40}{\percent} du VU13P. Chemin critique : 11 niveaux de LUT pour \SI{0.8}{ns} de
+        logique et \SI{11.6}{ns} de routage. La synthèse demande \SI{149}{Go} de mémoire et le flot complet 7 h 34.
+        Ce circuit utilise $k=1$ ; une version $k=2$ serait plus grosse.
+  \item \textbf{$L=8$, $I=64$.} La synthèse dépasse \SI{200}{Go} de mémoire ; non abouti.
+\end{itemize}
+
+\subsection{Circuits repliés}
+
+\begin{table}[H]
+\centering\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{rrrrrrrrrr}
+\toprule
+$L$ & $p$ & $f$ & LUT & Bascules & Mém. bloc & Fréquence & Cycles & Débit codé & Débit d'info. \\
+\midrule
+8 & 8 & 8 & \num{19697} & \num{16701} & 65,5 & 200,0 tenue & \num{7230} & \SI{56.7}{Mb/s} & \SI{47.7}{Mb/s} \\
+8 & 16 & 16 & \num{34934} & \num{17239} & 38 & 192,3 tenue & \num{4042} & \SI{97.4}{Mb/s} & \SI{82.0}{Mb/s} \\
+8 & 32 & 16 & \num{45661} & \num{17342} & 65,5 & 126,5 estimée & \num{3489} & \SI{74.3}{Mb/s} & \SI{62.5}{Mb/s} \\
+8 & 32 & 32 & \num{72280} & \num{18176} & 65,5 & 122,0 estimée & \num{2639} & \SI{94.7}{Mb/s} & \SI{79.7}{Mb/s} \\
+32 & 8 & 8 & \num{133531} & \num{25229} & 128 & 90,9 tenue & \num{13658} & \SI{13.6}{Mb/s} & \SI{11.5}{Mb/s} \\
+32 & 16 & 16 & \num{219307} & \num{27356} & 133 & 74,1 tenue & \num{7985} & \SI{19.0}{Mb/s} & \SI{16.0}{Mb/s} \\
+\bottomrule
+\end{tabular}
+\caption{\code{2048}{1723} avec CRC-32, décodeurs repliés sur ZU19EG. Cycles : moyenne mesurée en simulation entre
+l'entrée et la sortie d'une trame, vérification du CRC comprise.}
+\label{tab:replie}
+\end{table}
+
+\begin{itemize}
+  \item Meilleur compromis en $L=8$ : $p=16$, $f=16$. Au-delà, la fréquence chute plus vite que le nombre de cycles.
+  \item $L=32$ ne se route qu'avec des directives d'étalement : \texttt{AltSpreadLogic\_high} au placement,
+        \texttt{AlternateRoutability} en synthèse.
+  \item Chemin critique de toutes les configurations : lecture des LLR, multiplexeur de pointeurs, somme des pénalités
+        des noeuds de taux 0.
+\end{itemize}
+
+\subsection{Compromis entre débit et pouvoir de correction}
+
+\begin{figure}[H]
+\centering
+\input{fig_etude_compromis}
+\caption{\code{2048}{1723} : débit d'information et $E_b/N_0$ nécessaire pour un taux d'erreur trame de $10^{-4}$. À
+côté de chaque point, la liste et le nombre de LUT en milliers.}
+\label{fig:compromis}
+\end{figure}
+
+Chaque \SI{0.25}{dB} gagné par la liste coûte : de $L=1$ à $L=2$ déroulé, 3,4 fois plus de LUT pour un débit réduit
+d'un quart ; de $L=2$ à $L=4$, deux ordres de grandeur de débit et deux fois plus de LUT ; de $L=4$ à $L=8$, un ordre et
+demi de grandeur de débit, mais vingt fois moins de LUT grâce au repliement.
+
+\section{Code raccourci \code{400}{320}}
+
+Code mère de 512 raccourci : les 112 dernières positions ne sont pas transmises, les 112 derniers bits sont gelés, et
+le décodeur reçoit ces positions comme des LLR saturés. Le CRC des décodeurs à liste est dimensionné par simulation
+à \SI{5}{dB} : trop long, il coûte plus de rendement qu'il ne rapporte de sélection ; sans CRC, la liste n'apporte
+presque rien. Retenus : CRC de 4 bits pour $L=2$, de 6 bits pour $L=4$ avec $k=3$.
+
+\begin{figure}[H]
+\centering
+\input{fig_etude_fer_400}
+\caption{Taux d'erreur trame du \code{400}{320} raccourci, modèles exacts des circuits.}
+\label{fig:fer400}
+\end{figure}
+
+\begin{table}[H]
+\centering\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Décodeur & LUT & Bascules & Mém. bloc & Latence & Fréquence tenue & Débit d'info. & $E_b/N_0$ \\
+\midrule
+SC & \num{22388} & \num{33459} & 138 & 203 & \SI{500}{MHz} & \SI{160}{Gb/s} & \SI{5.5}{dB} \\
+$L=2$, CRC 4 & \num{50050} & \num{69222} & 212 & 178 & \SI{333}{MHz} & \SI{107}{Gb/s} & \SI{4.95}{dB} \\
+$L=4$, CRC 6 & \num{221753} & \num{161955} & 241 & 211 & \SI{333}{MHz} & \SI{107}{Gb/s} & \SI{4.65}{dB} \\
+\bottomrule
+\end{tabular}
+\caption{\code{400}{320} entièrement déroulé sur VU13P, hors contexte. $E_b/N_0$ pour un taux d'erreur trame de
+\num{1.36e-4}.}
+\label{tab:c400}
+\end{table}
+
+Les trois tiennent leur période. $L=4$ coûte dix fois les LUT du SC pour \SI{0.85}{dB}, et reste à
+\SI{13}{\percent} du VU13P : sur un code court, la liste déroulée est abordable.
+
+\IfFileExists{comparaison_privee.tex}{\input{comparaison_privee}}{}
+
+\section{Codes de 4096 en SC}
+
+\begin{table}[H]
+\centering\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Code & LUT & Bascules & Mém. bloc & Latence & Fréquence estimée & Débit codé & Débit d'info. \\
+\midrule
+\code{4096}{1024} & \num{280197} & \num{352677} & 1626 (\SI{60}{\percent}) & 1047 & \SI{298}{MHz} & \SI{1.22}{Tb/s} & \SI{305}{Gb/s} \\
+\code{4096}{2048} & \num{331204} & \num{424603} & 2275,5 (\SI{85}{\percent}) & 1410 & \SI{298}{MHz} & \SI{1.22}{Tb/s} & \SI{610}{Gb/s} \\
+\code{4096}{3072} & \num{294909} & \num{411502} & 2135 (\SI{79}{\percent}) & 1222 & \SI{212}{MHz} & \SI{0.87}{Tb/s} & \SI{650}{Gb/s} \\
+\bottomrule
+\end{tabular}
+\caption{SC entièrement déroulé de longueur 4096 sur VU13P, hors contexte, \SI{333}{MHz} demandés.}
+\label{tab:c4096}
+\end{table}
+
+\begin{itemize}
+  \item Les trois tiennent dans le composant ; la ressource limitante est la mémoire bloc. Un code de 8192 n'y
+        tiendrait vraisemblablement pas avec cette architecture.
+  \item Aucun ne tient \SI{333}{MHz}. Chemins critiques : le pointeur de lecture des lignes à retard, dupliqué plus de
+        cent fois (rendements 1/4 et 1/2), et la distribution des LLR d'entrée vers ces mémoires (rendement 3/4).
+        Un étage de registres de plus sur ces deux signaux devrait rendre la fréquence.
+  \item Avec \num{16384} bits d'entrée, Vivado refuse le placement hors contexte ; le décodeur est placé dans une
+        enveloppe qui sérialise ses entrées et ses sorties, et les surfaces données sont celles du décodeur seul.
+\end{itemize}
+
+\section{Comparaison à la littérature}
+
+\begin{table}[H]
+\centering\footnotesize\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{p{3.3cm}lllrrr}
+\toprule
+Référence & Code & Décodeur & Cible & MHz & Débit codé & Surface \\
+\midrule
+Giard et al. 2015 \cite{giard237} & \code{1024}{512} & SC rapide, $I=1$ & Stratix IV & 231 & \SI{237}{Gb/s} & \num{155858} LUT \\
+Giard et al. 2015 \cite{giardunrolled} & \code{2048}{1024} & SC rapide, $I=1$ & Stratix IV & 203 & \SI{416}{Gb/s} & \num{217175} LUT \\
+Giard et al. 2015 \cite{giardunrolled} & 2048, $R=5/6$ & SC rapide, $I=338$ & Stratix IV & 220 & \SI{1.33}{Gb/s} & \num{165329} LUT \\
+Süral et al. 2020 \cite{sural} & \code{1024}{854} & SC, $I=1$ & VU37P & 234 & \SI{240}{Gb/s} & \num{95653} LUT \\
+\textbf{Ce travail} & \code{2048}{1723} & SC, $I=1$ & ZU19EG & 333 & \SI{683}{Gb/s} & \num{107067} LUT \\
+\textbf{Ce travail} & \code{4096}{2048} & SC, $I=1$ & VU13P & 298 & \SI{1.22}{Tb/s} & \num{331204} LUT \\
+\midrule
+Giard et al. 2016 \cite{giardlist} & \code{512}{427} & $L=2$, $I=20$ & ASIC 28 nm & 468 & \SI{12}{Gb/s} & \SI{0.87}{mm^2} \\
+Kestel et al. 2020 \cite{kestel} & \code{1024}{518} & $L=2$ CRC, $I=1$ & ASIC 28 nm & 494 & \SI{506}{Gb/s} & \SI{7.89}{mm^2} \\
+\textbf{Ce travail} & \code{2048}{1723} & $L=2$ CRC, $I=1$ & VU13P & 252 & \SI{517}{Gb/s} & \num{359802} LUT \\
+\textbf{Ce travail} & \code{400}{320} & $L=4$ CRC, $I=1$ & VU13P & 333 & \SI{133}{Gb/s} & \num{221753} LUT \\
+\midrule
+Xia et al. 2018 \cite{xia} & \code{4096}{2048} & $L=32$ CRC, replié & Stratix V & 107 & \SI{27}{Mb/s} & \num{67211} ALM \\
+Hashemi et al. 2017 \cite{hashemi} & \code{1024}{512} & $L=8$, replié & ASIC 65 nm & 722 & \SI{1.2}{Gb/s} & \SI{3.98}{mm^2} \\
+Ren et al. 2024 \cite{ren} & \code{1024}{512} & $L=8$, replié & ASIC 28 nm & 692 & \SI{3.3}{Gb/s} & \SI{1.28}{mm^2} \\
+\textbf{Ce travail} & \code{2048}{1723} & $L=8$ CRC, replié & ZU19EG & 192 & \SI{97}{Mb/s} & \num{34934} LUT \\
+\textbf{Ce travail} & \code{2048}{1723} & $L=32$ CRC, replié & ZU19EG & 74 & \SI{19}{Mb/s} & \num{219307} LUT \\
+\bottomrule
+\end{tabular}
+\caption{Décodeurs publiés les plus proches. Chiffres lus dans les tableaux des sources ; le débit codé de Süral et al.
+est calculé à partir de leurs \SI{200}{Gb/s} d'information. Fréquences de ce travail : tenues ou estimées, voir les
+tableaux précédents.}
+\label{tab:litt}
+\end{table}
+
+\begin{itemize}
+  \item \textbf{Aucun décodeur matériel du \code{2048}{1723} n'est publié.} Ce code sert de référence de correction et
+        de cible aux décodeurs à liste logiciels ; la comparaison se fait donc avec des codes voisins.
+  \item \textbf{SC déroulé.} Les circuits de Giard et al. datent de 2015 sur un FPGA de \SI{40}{nm} et emploient des
+        noeuds rapides plus riches (répétition, parité) ; à longueur égale, le circuit présent utilise deux fois moins
+        de LUT, à un rendement plus élevé qui élague davantage l'arbre. Leur circuit à $I=338$ explique l'écart entre
+        les deux ordres de grandeur que l'on cite pour ces travaux : \SI{237}{Gb/s} en entièrement pipeliné,
+        environ \SI{1}{Gb/s} en partiellement pipeliné.
+  \item \textbf{SCL déroulé.} Les deux seuls publiés sont en ASIC \SI{28}{nm} et en $L=2$ pour les longueurs utiles.
+        Kestel et al. ne montent à $L=4$ et $L=8$ que pour $N=128$. Les circuits $L=2$ du \code{2048}{1723} et $L=4$ du
+        \code{400}{320} sont, à notre connaissance, sans équivalent publié sur FPGA.
+  \item \textbf{SCL replié.} Le circuit $L=32$ est du même ordre que celui de Xia et al. (\SI{19}{Mb/s} contre
+        \SI{27}{Mb/s}, leur code étant deux fois plus long). Les ASIC repliés en $L=8$ sont
+        dix à cinquante fois plus rapides : noeuds rapides plus élaborés et fréquences de \SIrange{700}{900}{MHz}.
+\end{itemize}
+
+\section{Limites}
+
+\begin{itemize}
+  \item Tous les chiffres de surface et de fréquence viennent du placement-routage hors contexte. Seuls un SC de 2048
+        et un $L=2$ de 256 ont été portés sur la carte TySOM (ZU19EG) : le $L=2$ de 256 y tourne à \SI{300}{MHz} sans
+        écart sur \num{1.65e9} trames ; le harnais du SC de 2048 y est encore fautif.
+  \item Les interfaces ne sont pas comptées : amener 2048 LLR de 4 bits par cycle à \SI{333}{MHz} est un problème en
+        soi.
+  \item Le $L=4$ semi-déroulé du \code{2048}{1723} est en $k=1$, donc à \SI{4.6}{dB} et non \SI{4.5}{dB}.
+  \item Les taux d'erreur sous $10^{-6}$ reposent sur peu d'événements (3 millions de trames par point pour 2048).
+\end{itemize}
+
+\section{Suites possibles}
+
+\begin{itemize}
+  \item Un étage de registres sur les pointeurs de lecture et sur la distribution des LLR d'entrée, pour rendre la
+        fréquence des SC de 4096 et du $L=2$ de 2048.
+  \item $L=4$ du \code{2048}{1723} avec $k=2$ ou $k=3$, et $L=8$ avec une hiérarchie de synthèse qui tienne en mémoire.
+  \item Noeuds rapides de répétition et de parité dans le décodeur à liste replié, pour se rapprocher des ASIC publiés.
+  \item Mesure sur carte d'un circuit de 2048, une fois le harnais corrigé.
+\end{itemize}
+
+\begin{thebibliography}{9}\small
+\bibitem{giard237} P. Giard, G. Sarkis, C. Thibeault, W. J. Gross, « 237 Gbit/s unrolled hardware polar decoder »,
+  Electronics Letters, 51(10), 2015.
+\bibitem{giardunrolled} P. Giard, G. Sarkis, C. Thibeault, W. J. Gross, « Unrolled Polar Decoders, Part I: Hardware
+  Architectures », arXiv:1505.01459v1, 2015.
+\bibitem{sural} A. Süral, E. G. Sezer, E. Kolağasıoğlu, V. Derudder, K. Bertrand, « Tb/s Polar Successive
+  Cancellation Decoder 16nm ASIC Implementation », arXiv:2009.09388, 2020.
+\bibitem{giardlist} P. Giard, A. Balatsoukas-Stimming, T. C. Müller, A. Burg, C. Thibeault, W. J. Gross, « A
+  Multi-Gbps Unrolled Hardware List Decoder for a Systematic Polar Code », Asilomar, 2016.
+\bibitem{kestel} C. Kestel, L. Johannsen, O. Griebel, J. Jimenez, T. Vogt, T. Lehnigk-Emden, N. Wehn, « A 506 Gbit/s
+  Polar Successive Cancellation List Decoder with CRC », IEEE PIMRC, 2020.
+\bibitem{xia} C. Xia, Y. Fan, J. Chen, C.-Y. Tsui, C. Zeng, J. Jin, B. Li, « An Implementation of List Successive
+  Cancellation Decoder with Large List Size for Polar Codes », arXiv:1805.03000, 2018.
+\bibitem{hashemi} S. A. Hashemi, C. Condo, W. J. Gross, « Fast and Flexible Successive-Cancellation List Decoders for
+  Polar Codes », IEEE Trans. Signal Processing, 65(21), 2017.
+\bibitem{ren} Y. Ren et al., « A Node-Based Polar List Decoder with Frame Interleaving and Ensemble Decoding
+  Support », arXiv:2408.04334, 2024.
+\end{thebibliography}
+
+\end{document}

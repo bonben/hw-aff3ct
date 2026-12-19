@@ -1,0 +1,17 @@
+% Débit d'information et Eb/N0 nécessaire à FER 1e-4, (2048,1723)
+\begin{tikzpicture}
+\begin{semilogyaxis}[width=0.92\linewidth, height=7.4cm, xlabel={$E_b/N_0$ pour un taux d'erreur trame de $10^{-4}$ (dB)},
+  ylabel={débit d'information (Gb/s)}, xmin=3.7, xmax=5.6, ymin=5e-3, ymax=2e3, grid=major,
+  grid style={black, very thin, dotted}]
+\addplot[Paired_1, only marks, mark=*, mark size=2.5pt] table[x index=0, y index=1, header=false, comment chars={\#}] {etude_compromis.dat};
+\begin{scope}[every node/.style={font=\footnotesize, fill=white, inner sep=1.5pt}]
+\node[anchor=west] at (axis cs:5.03,574) {SC, 107};
+\node[anchor=east] at (axis cs:4.72,435) {$L=2$, 360};
+\node[anchor=west] at (axis cs:4.78,117) {$L=2$, $I=4$, 367};
+\node[anchor=west] at (axis cs:4.78,3.18) {$L=2$, $I=64$, 271};
+\node[anchor=east] at (axis cs:4.57,2.16) {$L=4$, $I=64$, 698};
+\node[anchor=east] at (axis cs:4.27,0.082) {$L=8$ replié, 35};
+\node[anchor=east] at (axis cs:4.17,0.016) {$L=32$ replié, 219};
+\end{scope}
+\end{semilogyaxis}
+\end{tikzpicture}

@@ -1,0 +1,15 @@
+% Taux d'erreur trame du (400,320) raccourci : modèles exacts des circuits
+\begin{tikzpicture}
+\begin{semilogyaxis}[width=0.92\linewidth, height=7.4cm, xlabel={$E_b/N_0$ (dB)}, ylabel={taux d'erreur trame},
+  xmin=4, xmax=7, ymin=1e-7, ymax=1e-1, grid=major, grid style={black, very thin, dotted}, legend pos=north east,
+  legend cell align=left, legend style={font=\small}, unbounded coords=discard, filter discard warning=false]
+\addplot[black, thick, mark=*, mark size=1.5pt] table[x index=0, y index=9, comment chars={\#}] {../results/sc_N512_M400_K320_q4_6.dat};
+\addlegendentry{SC}
+\addplot[Paired_2, thick, mark=*, mark size=1.5pt] table[x index=0, y index=9, comment chars={\#}] {../results/scl_N512_M400_K320_L2_c4_k1.dat};
+\addlegendentry{$L=2$, CRC 4}
+\addplot[Paired_1, thick, mark=*, mark size=1.5pt] table[x index=0, y index=9, comment chars={\#}] {../results/scl_N512_M400_K320_L4_c6_k3.dat};
+\addlegendentry{$L=4$, CRC 6}
+\addplot[Paired_5, thick, dashed, domain=4:7, samples=2] {1.36e-4};
+\addlegendentry{\num{1.36e-4}}
+\end{semilogyaxis}
+\end{tikzpicture}

@@ -3,3 +3,7 @@
 *.out
 *.fls
 *.fdb_latexmk
+comparaison_privee.tex
+etude.toc
+etude.pdf
+build*.log
